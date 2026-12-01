@@ -48,7 +48,7 @@ Commands are namespaced as `/mission-control:<command>`.
 
 Command names in the table are short for `/mission-control:<command>`.
 
-`execute` and `verify` also run from plain language. "Send one agent to research the payment flow and another to look at the tests" starts `execute`. "Add the endpoint and make sure the tests pass and it returns 404 for unknown ids" does the work, then runs `verify` with your words as the definition of verified. A sentence that only uses "check" loosely ("check out this file and explain it") doesn't trigger it. Every other command runs only when you type it.
+`execute` and `verify` also run from plain language. "Send one agent to research the payment flow and another to look at the tests" starts `execute`. "Add the endpoint and make sure the tests pass and it returns 404 for unknown ids" does the work, then runs `verify` with your words as the definition of verified. A sentence that only uses "check" loosely ("check out this file and explain it") doesn't trigger it. Every other command can also be started by Claude when your request fits it ("what's parked?", "park this", "show the board"), or by a manager session for its sub-sessions. Only `go-no-go` runs just when you type it, because its "launch" commits, pushes or merges.
 
 Every command that proposes something (a direction, a brief, a flight plan, a verify plan, a briefing) ends with **"Tell me what's wrong."**, never "looks good?". A critique question makes you judge. An approval question invites a rubber stamp.
 

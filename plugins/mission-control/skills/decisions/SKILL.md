@@ -1,7 +1,6 @@
 ---
 name: decisions
 description: List every decision and assumption the agent made that the user never specified (defaults, scope cuts, reinterpretations, invented values), plus the parked crew questions of the current mission, flagging the ones that need the user's call.
-disable-model-invocation: true
 argument-hint: "[scope — defaults to this session's work]"
 ---
 

@@ -1,7 +1,6 @@
 ---
 name: brief
 description: Before a non-trivial task, build a short brief with the user that states what they care about, their hypothesis, scope, and what "done" and "verified" mean, so the agent never fills gaps by guessing. Accepts an idea, an explore direction, or a ticket link or path.
-disable-model-invocation: true
 argument-hint: "\"what you want done\" | <ticket link or path>"
 ---
 
