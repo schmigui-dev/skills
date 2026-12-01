@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Tests for mc-init.sh and park.sh. Plain bash 3.2.
+# Tests for mc-init.sh, park.sh and crew.sh. Plain bash 3.2.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INIT="$HERE/mc-init.sh"
 PARK="$HERE/park.sh"
+CREW="$HERE/crew.sh"
 today="$(date +%F)"
 fails=0
 
@@ -180,6 +181,56 @@ test_held_lock_dies() {
   local rc=0; echo "x" | PARK_LOCK_TRIES=5 bash "$PARK" add 2>/dev/null || rc=$?
   [ "$rc" = 1 ] || fail "rc=$rc" || return 1
   [ -d p.md.lock ] || fail "holder's lock was removed" || return 1
+}
+
+state_fixture() {
+  mkdir -p mc/missions/m1
+  cat > mc/missions/m1/state.md <<'EOF'
+# Mission: Saved carts
+
+id: m1
+status: flight
+verdict: none
+
+## Needs your call
+- [ ] guests? · plan
+- [x] shape? · crew #2 → keep
+EOF
+}
+
+test_crew_set_creates_and_updates() {
+  state_fixture; local f=mc/missions/m1/state.md
+  bash "$CREW" set $f engineer-1 || return 1
+  bash "$CREW" set $f engineer-2 mode=worktree where=/w/e2 branch=mc/m1--engineer-2 status=running || return 1
+  bash "$CREW" set $f engineer-1 status=done pr=42 || return 1
+  local want; want="$(printf '## Needs your call\n- [ ] guests? · plan\n- [x] shape? · crew #2 → keep\n\n## Crew\n\n| crew | mode | where | branch | pr | status |\n|---|---|---|---|---|---|\n| engineer-1 | subagent | - | - | #42 | done |\n| engineer-2 | worktree | /w/e2 | mc/m1--engineer-2 | - | running |')"
+  [ "$(sed -n '/^## Needs/,$p' $f)" = "$want" ] || fail "got: $(cat $f)" || return 1
+}
+
+test_crew_section_before_another() {
+  state_fixture; local f=mc/missions/m1/state.md
+  bash "$CREW" set $f a; printf '\n## Notes\nhi\n' >> $f
+  bash "$CREW" set $f b status=blocked || return 1
+  [ "$(bash "$CREW" list $f | cut -f1,6 | tr '\t\n' ':,')" = "a:planned,b:blocked," ] || fail "list: $(bash "$CREW" list $f)" || return 1
+  grep -qx 'hi' $f && [ "$(tail -1 $f)" = hi ] || fail "notes lost: $(cat $f)" || return 1
+}
+
+test_crew_rejects_bad_values() {
+  state_fixture; local f=mc/missions/m1/state.md rc
+  for args in "x status=bogus" "x mode=cloud" "x pr=#4x" "x where=a|b" "x foo=1"; do
+    rc=0; bash "$CREW" set $f $args 2>/dev/null || rc=$?
+    [ "$rc" = 1 ] || fail "'$args' exit $rc" || return 1
+  done
+  ! grep -q '^## Crew' $f || fail "wrote on bad input" || return 1
+}
+
+test_crew_missions_summary() {
+  state_fixture; bash "$CREW" set mc/missions/m1/state.md e1 status=running pr=7
+  local out; out="$(bash "$CREW" missions mc)"
+  local want; want="$(printf 'mission\tm1\tflight\tnone\t1\tnone\tSaved carts\ncrew\te1\tsubagent\t-\t-\t#7\trunning')"
+  [ "$out" = "$want" ] || fail "got '$out'" || return 1
+  rm -rf mc/missions; mkdir -p mc
+  [ "$(bash "$CREW" missions mc)" = "no missions" ] || fail "empty" || return 1
 }
 
 for CURRENT in $(declare -F | awk '{print $3}' | grep '^test_'); do

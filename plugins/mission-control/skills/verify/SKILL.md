@@ -62,6 +62,8 @@ A change touching money, data, security, auth, public APIs or user-facing behavi
 
 Collect each crew member's report: worktree mode, `<mc>/missions/<id>/reports/<crew-id>.md`; subagent mode, what the subagents returned in this session. For each **Verify with** claim, keep it only if the report pastes the output. A claim without pasted output ("tests pass", "verified manually") goes under **Not checked**, naming the crew member. Self-check results ran before the merge, so they never replace layer 3.
 
+The crew list is the mission's `## Crew` table (`bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" list "<mc>/missions/<id>/state.md"`). A crew member marked `done` whose report has no pasted **Verify with** output is set back with `crew.sh set "<state.md>" <crew-id> status=running` and named under **Not checked**; one whose own checks failed, `status=failed`. Change the table only through `crew.sh`.
+
 ## 5. Layer 2: the reviewer
 
 Start one fresh reviewer: a subagent that wrote none of the work, through whatever subagent mechanism the host has. It is read-only and changes nothing.
@@ -128,6 +130,6 @@ The report is one message, written after every layer has finished. If something 
 
 Never upgrade the verdict because the work looks right. If it isn't **verified**, name the single most valuable next check.
 
-**Record the verdict** only when verifying a mission (step 2): set `verdict:` in its `state.md` in place (`verified`, `partially verified` or `unverified`), keeping every other line. Read the items already under `## Needs your call` first, then add each of your **Needs your call** items there as `- [ ] <item> · plan`, unless an item (open or resolved) already says the same thing. Write the file with Bash (e.g. a heredoc of the whole updated file).
+**Record the verdict** only when verifying a mission (step 2): set `verdict:` in its `state.md` in place (`verified`, `partially verified` or `unverified`), keeping every other line. Read the items already under `## Needs your call` first, then add each of your **Needs your call** items there as `- [ ] <item> · plan`, unless an item (open or resolved) already says the same thing. Write the file with Bash (e.g. a heredoc of the whole updated file), keeping the `## Crew` table and the `pr:` field unchanged.
 
 End with `Tell me what's wrong or missing in this evidence.`

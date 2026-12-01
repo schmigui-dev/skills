@@ -44,6 +44,7 @@ Commands are namespaced as `/mission-control:<command>`.
 | Go/no-go | `/go-no-go [launch]` | The launch briefing: verdict, what needs your call, what changed, how it's split into commits, the version bump and changelog entry, a recommendation, and what the Captain will do on "launch" at the current autonomy level. |
 | Any | `/park "note"` | Parks an idea or question without derailing the work. Replies `parked #N` and carries on. |
 | Any | `/parked [oldest] [crew] [mission <id>]` | Lists what's parked, yours and the crew's, and picks one to discuss. |
+| Any | `/board [all]` | Read-only kanban of every mission in the project: blocked (needs your call), in flight, PR open, landed, planning, launched. One line per mission and per crew member, with PR state, CI and review from `gh`, and Claude Desktop session state when available. |
 
 Command names in the table are short for `/mission-control:<command>`.
 
@@ -57,7 +58,7 @@ Every command that proposes something (a direction, a brief, a flight plan, a ve
 .mission-control/
   config.md         autonomy and crew-command (committed)
   parked.md         the parking lot (local)
-  missions/<id>/    brief, state (status, verdict, open calls), crew assignments and reports (local)
+  missions/<id>/    brief, state (status, verdict, PR, open calls, crew table), crew assignments and reports (local)
 ```
 
 Only `config.md` is committed. The rest is your working state. Edit `.mission-control/.gitignore` if you want it committed too. Mission state is always saved, so `go-no-go` works across sessions.
@@ -96,6 +97,26 @@ If any gate fails, the Captain makes no commits and no merge, whatever the level
 **Your default branch is never pushed below `deploy`.** At `push` and `merge`, if your branch is the repo's default branch, the Captain pushes the work as a feature branch `mc/<mission-id>` and opens the PR from it. Your local default branch keeps the commits until the PR is merged.
 
 **Never inferred**, at any level: force-push, history rewrites, deleting remote branches, and a production deploy without a documented deploy command. Those need an explicit instruction from you in the session.
+
+## Crew table and board
+
+Each mission's `state.md` ends with a `## Crew` table that the Captain keeps current, through `scripts/crew.sh`:
+
+```markdown
+## Crew
+
+| crew | mode | where | branch | pr | status |
+|---|---|---|---|---|---|
+| researcher-1 | subagent | - | - | - | done |
+| engineer-1 | worktree | /work/shop-mc-2026-11-05-saved-carts--engineer-1 | mc/2026-11-05-saved-carts--engineer-1 | - | running |
+| engineer-2 | desktop-session | local_ab12cd | mc/2026-11-05-saved-carts--engineer-2 | #42 | blocked |
+```
+
+`execute` adds a row per assignment (`planned`), and moves it to `running`, `blocked`, `done`, `merged` or `failed` as the crew works. `verify` sends back a `done` row without pasted self-check output. `go-no-go` records the mission's PR (`pr: #N`) and marks the crew `merged` on launch. `desktop-session` is for a crew member you or the Captain started as a separate Claude Desktop session: it's recorded, but `execute` doesn't start Desktop sessions itself yet.
+
+`/mission-control:board` reads all of it and adds live PR state (`gh`) and, in Claude Desktop, linked session state. It changes nothing.
+
+Not yet: a live board (an Artifact that updates itself), and one board across projects (e.g. through the corteza backend `parking-lot` uses).
 
 ## Trackers
 

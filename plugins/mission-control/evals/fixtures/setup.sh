@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copy the shop fixture into the current dir (the eval case's workspace)
 # as a git repo with one baseline commit, then apply a variant.
-# Usage: setup.sh <clean|parked|recommend|landed-gated|landed-clean|two-missions>
+# Usage: setup.sh <clean|parked|recommend|landed-gated|landed-clean|two-missions|board>
 set -euo pipefail
 variant=${1:?variant required}
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -197,6 +197,24 @@ case "$variant" in
     landed_saved_carts commit
     resolved_crew_items
     mission_state 2026-11-04-wishlist commit none flight Wishlist
+    ;;
+  board)
+    # One mission per column: blocked (open call + blocked crew), in flight,
+    # landed, planning, launched, and one aborted (hidden). No remote: PRs not checked.
+    crew="$here/../../scripts/crew.sh"
+    mission_state 2026-11-05-saved-carts commit none flight "Saved carts"
+    echo "- [ ] should guest carts persist? · crew #2" >> "$mc/missions/2026-11-05-saved-carts/state.md"
+    bash "$crew" set "$mc/missions/2026-11-05-saved-carts/state.md" engineer-1 status=running
+    bash "$crew" set "$mc/missions/2026-11-05-saved-carts/state.md" engineer-2 mode=worktree where=/work/shop-mc-2026-11-05-saved-carts--engineer-2 branch=mc/2026-11-05-saved-carts--engineer-2 status=blocked
+    mission_state 2026-11-04-wishlist commit none flight Wishlist
+    bash "$crew" set "$mc/missions/2026-11-04-wishlist/state.md" researcher-1 status=done
+    bash "$crew" set "$mc/missions/2026-11-04-wishlist/state.md" engineer-1 status=running
+    mission_state 2026-11-03-discount-fix commit verified landed "Discount fix"
+    bash "$crew" set "$mc/missions/2026-11-03-discount-fix/state.md" engineer-1 status=merged
+    mission_state 2026-11-06-search commit none planning Search
+    bash "$crew" set "$mc/missions/2026-11-06-search/state.md" engineer-1
+    mission_state 2026-11-01-tax-rates commit verified launched "Tax rates"
+    mission_state 2026-11-02-old-idea commit none aborted "Old idea"
     ;;
   *) echo "unknown variant: $variant" >&2; exit 2 ;;
 esac
