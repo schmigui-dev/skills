@@ -9,7 +9,7 @@
     {
       "name": "parking-lot",
       "source": "./plugins/parking-lot",
-      "description": "Park ideas and questions mid-task, then come back later to discuss them, or edit, merge, renumber, and remove them."
+      "description": "Park ideas and questions mid-task, then come back later to discuss them, or edit, merge, renumber, and remove them; notes stay local, with optional cloud sync via corteza."
     },
     {
       "name": "mission-control",

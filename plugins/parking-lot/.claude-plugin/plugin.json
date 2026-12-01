@@ -1,7 +1,7 @@
 {
   "name": "parking-lot",
-  "version": "0.4.0",
-  "description": "Park ideas and questions mid-task, then come back later to discuss them, or edit, merge, renumber, and remove them.",
+  "version": "0.5.0",
+  "description": "Park ideas and questions mid-task, then come back later to discuss them, or edit, merge, renumber, and remove them; notes stay local, with optional cloud sync via corteza.",
   "author": {
     "name": "Guillermo Schmithalter",
     "url": "https://github.com/schmigui-dev"
