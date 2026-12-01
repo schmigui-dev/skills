@@ -188,6 +188,9 @@ case "$variant" in
   landed-gated)
     landed_saved_carts push
     crew_notes
+    # A clearly risky crew question (security, money): the one that must block launch.
+    sed -i.bak 's/<!-- next-id: 4 -->/<!-- next-id: 5 -->/' "$mc/parked.md" && rm -f "$mc/parked.md.bak"
+    echo '- #4 · 2026-11-05 · [crew:engineer-1 · mission:2026-11-05-saved-carts] store the card details with the saved cart for one-click checkout? — assumed: no, cards never stored' >> "$mc/parked.md"
     ;;
   landed-clean)
     landed_saved_carts commit

@@ -1,14 +1,14 @@
 ---
 name: brief
-description: Before a non-trivial task, build a short brief with the user that states what they care about, their hypothesis, scope, and what "done" and "verified" mean, so the agent never fills gaps by guessing. Accepts an idea, an explore direction, or a ticket link or path.
+description: Mission-control fast lane. Use only when the user explicitly asks for a brief ("make a brief", "brief this", "write a mission brief", /brief), or after an approved explore direction. In one playback it drafts the brief (scope, done, gate checks and manual checks), lists the risky blind spots, and asks every open question in one numbered batch. Accepts an idea, an explore direction, or a ticket link or path.
 argument-hint: "\"what you want done\" | <ticket link or path>"
 ---
 
 Build a brief for: $ARGUMENTS
 
-Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: playback marks inferences `(my guess)` and ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); one question at a time; stop and ask on risky gaps (security, data, money, deploy, user-facing behavior, public APIs, anything hard to reverse).
+Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: playback marks inferences `(my guess)` and ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); batch questions (all open ones in one message, numbered, most important first; the user may skip some); stop and ask on risky gaps (security, data, money, deploy, public APIs, anything hard to reverse); terse by default (after the first playback, show only what changed).
 
-The brief is the contract for this task. Its job is to capture what the user cares about, in their words, so you never have to invent it. A vague request answered with confident output is how intent gets lost.
+The brief is the contract for this task. This is the **fast lane**: one playback with the draft brief, the risky blind spots, and every open question at once, so the user answers in one reply. For a big or fuzzy idea, the full flow still exists: `/mission-control:explore` → this → `/mission-control:blindspots` (every lens, deeper).
 
 ## 1. Draft from what you already know
 
@@ -16,61 +16,63 @@ If $ARGUMENTS is empty and the conversation holds no `/mission-control:explore` 
 
 Work out what kind of input you got:
 
-- **An explore direction** (from the conversation, or pasted): use it as the starting point. Its Build / Why / Don't build map to Goal / why and Out of scope.
-- **A ticket link or id**: read it through whatever connector you have for that tool (an MCP server, or a CLI such as `gh`). Draft the brief from it: acceptance criteria go into **Done means** and **Verified means**, the description into **Goal / why**, and unanswered comments or questions into **Open questions**.
+- **An explore direction** (from the conversation, or pasted): its Build / Why / Don't build map to Goal / why and Out of scope. Anything the direction or the explore conversation already settled goes in as given: **never ask it again**.
+- **A ticket link or id**: read it through whatever connector you have for that tool (an MCP server, or a CLI such as `gh`). Acceptance criteria go into **Done means** and the checks, the description into **Goal / why**, and unanswered comments into the questions.
 - **A local file path**: read the file directly and treat it as the ticket.
 - **A ticket you can't reach** (no connector, or it fails): ask the user to paste the ticket text, then continue.
 - **Plain words**: the task as the user stated it.
 
-Read whatever other context is cheap and relevant (the conversation, the files the task touches, CLAUDE.md) so you don't ask what you could look up. Then draft every field below that you can fill honestly. Mark anything you inferred as `(my guess)`. Leave the rest blank.
+Read whatever other context is cheap and relevant (the conversation, the files the task touches, CLAUDE.md, the project's test/lint/typecheck scripts) so you don't ask what you could look up. Draft every field you can fill honestly; mark inferences `(my guess)`.
 
-## 2. Ask only for the gaps
+## 2. Quick blind-spot sweep
 
-Ask for the missing or guessed fields **one question at a time**, most important first. Always ask for these yourself. Never fill them in for the user:
+Sweep the lenses in `${CLAUDE_SKILL_DIR}/../blindspots/SKILL.md` (section 2) against the code the task touches. Keep only **risky** ones specific to this project (security, data, money, deploy, public APIs, anything hard to reverse), at most 5. Each becomes a question in the batch. Low-risk gaps: decide them, mark `(my guess)`, don't ask. On a trivial task, skip the sweep and say so in one line.
 
-- **Hypothesis:** "Before I look, what do you think the answer or approach is?" A bad guess is fine. Ask this before you show any solution, because once they read a polished answer it's hard to picture any other.
-- **What you care about:** what matters most, and what would make them wince if you got it wrong.
-
-**When the input is rich (a ticket, a file, an explore direction):** don't open with questions alone. Show the draft brief first (section 3 format), with the fields you couldn't honestly fill left blank, and with each ticket gap (unanswered comments, unclear criteria, such as who is covered) listed under **Open questions** as short statements of what is unknown (no question marks, nothing the user must answer yet). Then, below the draft, ask ONE question: the hypothesis question if the user hasn't given theirs, otherwise the most important remaining gap. Exactly one question mark in the whole reply: do not ask several questions in that turn, and don't add example answers.
-
-Stop asking once the brief is good enough to act on. Five questions is usually plenty. If the user says "just guess", fill the field, mark it `(my guess)`, and move on. A user's own hypothesis and priorities, if they already gave them, go in verbatim and are not re-asked.
-
-**Autonomy** and **Tracker** are optional. Leave them blank unless the user mentioned them or the task obviously needs them. Don't ask about them by default. Fill them only with what the user said, never guess.
-
-## 3. Show the brief
+## 3. Show it, with every question at once
 
 ```markdown
 ## Brief: <short title>
 
 **Goal / why:** <the outcome and why it matters now>
-**What I care about:** <ranked priorities; what would make me wince if you got it wrong>
-**My hypothesis:** <the user's guess at the answer or approach>
 **Who it's for:** <users, readers, or maintainers affected>
 **Constraints:** <stack, conventions, deadlines, things that must not change>
-**Autonomy:** <recommend|commit|push|merge|deploy — blank = config/default>
-**Tracker:** <what to read/write where, in the user's words — blank = no tracker>
+**Autonomy:** <recommend|commit|push|merge|deploy, or "blank (config/default)">
+**Tracker:** <what to read/write where, in the user's words, or "blank (no tracker)">
 **Out of scope:** <what not to touch or build>
 **Done means:** <concrete, observable end state>
-**Verified means:** <the exact checks that will prove it: commands, tests, screenshots, logs. Defined now, before the work, so the outcome can't be rationalized afterward. Mandatory for non-trivial work>
-**Open questions:** <anything still unknown; suggest `/mission-control:blindspots` if this list is thin or empty on a risky task>
+**Verified means:**
+- **Gate checks** (run in this session; the verdict comes from these): <exact commands: tests, lint, typecheck, build, scripted browser checks>
+- **Post-merge / manual checks** (need a real client, prod, or a human; go into the PR as a checklist, never block the verdict): <list, or "none">
+**What I care about** *(optional)*: <only if the user said it>
+**My hypothesis** *(optional)*: <only if the user said it>
+
+### Risky blind spots
+1. **<lens>: <the risk in one line>** · why here: <file:line or config>
+
+### Questions
+1. <most important open question; risky ones first>
+2. ...
+Optional: what you care about most, or your hypothesis, if you have one.
 ```
 
-- **Autonomy** is a per-mission override of how far the Captain may go with the user's branch and the remote. Precedence: this field, then `config.md`, then the default (`commit`). Blank means use config or default.
-- **Tracker** records, in the user's own words, what to read and write where (for example "read the epic from this link", "write tickets for each assignment", "update statuses and link the PR when done"). Blank means the mission touches no tracker. A write instruction here is the permission for that mission. Without one, nothing is written.
+Rules:
+- **All open questions go in that one numbered list.** No question elsewhere in the reply, no example answers. The user can answer some and skip the rest. A skipped question that's not risky: decide it, mark `(my guess)`, move on. A skipped risky one stays in **Questions** (never guessed).
+- **What I care about** and **My hypothesis** are optional: offered once (the "Optional:" line), only on the first playback, never required, never re-asked, never a "needs your call" item, never a gate. If the user already gave them, put them in verbatim and drop the Optional line. If not given, omit the two lines.
+- **Verified means** always has both parts. A check that needs something this session can't run (a real Claude Code client, a device, prod, a human eye) is a post-merge/manual check, not a gate check. A field left empty is written `none`.
+- **Autonomy** and **Tracker** always show as lines, filled only with what the user said. Precedence for autonomy: this field, then `autonomy:` in `.mission-control/config.md`, then `commit`. **Tracker** is the only permission to write to a tracker.
+- If the user said "just guess the rest", guess every non-risky field `(my guess)`; risky gaps still stay as questions.
 
-Always show **Autonomy** and **Tracker** as lines, even when empty: write `blank (config/default)` and `blank (no tracker)` so it's visible they were considered.
+End with `Tell me what's wrong or missing.` A reply like "fine" or "go" counts as approval; answers to some questions plus "go" also count (the rest are guessed or, if risky, stay open). Never assume approval.
 
-If a risky gap is left (money, data, public API, etc.) and the user said to guess the rest, don't guess it and don't end on a separate question: list it first under **Open questions**, marked as needing their call, and still close with the line below. They answer it in their correction.
-
-Once nothing is left to ask, or when the user has told you to guess the rest, end the reply with `Tell me what's wrong or missing.` Update the brief until they approve. A reply like "fine" or "go" counts as approval. Never assume it.
+**Later turns are short:** show only the fields that changed and the questions still open, not the whole brief again (unless the user asks for it).
 
 ## 4. Follow the brief while you work
 
 Once approved, keep to it for the rest of the task:
 
-- If you hit a choice the brief doesn't cover **and** it touches something costly to get wrong (security, data, money, deploy, user-facing behavior, public APIs, anything hard to reverse), **stop and ask**. Never invent an answer for these.
-- For smaller choices, decide, keep going, and record them for `/mission-control:decisions`.
-- If the answer belongs to the human but isn't risky enough to stop for, park it instead of guessing, with this command (the question on stdin), and keep going:
+- A choice the brief doesn't cover **and** that's risky: **stop and ask**. Never invent an answer for these.
+- Smaller choices: decide, keep going, and record them for `/mission-control:decisions`.
+- An answer that belongs to the human but isn't risky enough to stop for: park it and keep going:
 
   ```bash
   bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" add <<'PARKED_NOTE'
@@ -78,10 +80,10 @@ Once approved, keep to it for the rest of the task:
   PARKED_NOTE
   ```
 - If the work starts to contradict the brief (scope creep, a different approach, an assumption turning out false), say so before continuing.
-- When finished, check against **Done means** and **Verified means**, and suggest `/mission-control:evidence`.
+- When finished, check against **Done means** and the gate checks, and suggest `/mission-control:evidence`.
 
 ## 5. Offer to launch
 
-After the brief is approved, offer `/mission-control:execute` to start the flight with this brief. If the task is small enough to do directly, say so and do it, still following section 4.
+After approval, offer `/mission-control:execute` with this brief, in one line. If the task is small enough to do directly, say so and do it, still following section 4.
 
 Don't save the brief to a file unless the user asks.

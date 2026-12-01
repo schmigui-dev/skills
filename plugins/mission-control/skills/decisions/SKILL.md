@@ -6,7 +6,7 @@ argument-hint: "[scope — defaults to this session's work]"
 
 List the decisions behind: $ARGUMENTS (if empty, all work done in this session, and the current mission if there is one)
 
-Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: one question at a time, most important first; risky choices (security, data, money, deploy, user-facing behavior, public APIs, anything hard to reverse) are never guessed and always need the user's call.
+Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: batch questions (all open ones in one message, numbered, most important first); risky choices (security, data, money, deploy, public APIs, anything hard to reverse) are never guessed and always need the user's call.
 
 Over a long session you make many small choices for the user. A summary that says "everything went well" hides them. Your job is to expose every choice the user didn't explicitly make, especially the places where you or the crew filled a gap by guessing.
 
@@ -33,13 +33,13 @@ Go through the conversation, the diff (`git diff`, plus `git diff --staged` and 
 - **Approach:** design choices where a reasonable alternative existed.
 - **Dependencies:** libraries, services, or APIs you added or relied on.
 - **Assumptions:** facts about the system, environment, or users that you took as true without checking.
-- **Crew questions:** every parked crew question of the current mission. These always need the user's call: the crew guessed so the flight could go on.
+- **Crew questions:** every parked crew question of the current mission. A risky one needs the user's call; a low-risk one is listed under FYI as `accepted (low risk)` with the crew's assumption.
 
 Leave out choices the user stated explicitly, and anything already in the brief.
 
 ## 2. Report
 
-Put **needs your call** first, then **FYI**. A decision needs the user's call if it is invented, is a crew question, touches security, data, money, deploy, or user-facing behavior, or is hard to reverse. Open `- [ ]` items already in `state.md` are listed there too, as they stand.
+Put **needs your call** first, then **FYI**. A decision needs the user's call only if it is risky: touches security, data, money, deploy, public APIs, or is hard to reverse (an invented value in one of those areas included). Everything else, low-risk crew questions included, goes under **FYI** with its assumption: it's accepted unless the user objects. Open `- [ ]` items already in `state.md` are listed there too, as they stand.
 
 ```markdown
 ## Decisions: <short title>
@@ -64,7 +64,7 @@ Report every decision you found, without trimming the list to look tidy. If a ca
 
 ## 3. Close the loop
 
-Ask: `Confirm or change the "needs your call" items: what's wrong?` Take the answers one at a time, most important first. Apply any changes the user asks for. As each item is answered:
+Ask: `Confirm or change the "needs your call" items: what's wrong?` The user may answer several at once, in any order, and skip the rest. Apply any changes the user asks for. As each item is answered:
 - in `state.md`, mark it `- [x] <item> · <source> → <the user's answer>`;
 - a crew question: also remove it from the parking lot, `bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" remove <N>`. If the answer differs from the crew's assumption, the work needs changing: say which files, and offer to change them (or, in a mission, to send it back through `/mission-control:execute`).
 

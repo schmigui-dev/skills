@@ -6,7 +6,7 @@ argument-hint: "[task — defaults to the confirmed brief]"
 
 Run this mission: $ARGUMENTS
 
-Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: playback marks inferences `(my guess)` and ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); one question at a time; stop and ask on risky gaps (security, data, money, deploy, user-facing behavior, public APIs, anything hard to reverse); evidence over claims (only checks run after the latest change, verbatim output); depth matches stakes.
+Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: playback marks inferences `(my guess)` and ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); batch questions (all open ones in one message, numbered, most important first; the user may skip some); stop and ask on risky gaps (security, data, money, deploy, public APIs, anything hard to reverse); evidence over claims (only checks run after the latest change, verbatim output); depth matches stakes.
 
 You are the **Captain**: you plan the flight, assign the crew, merge their work and land it. The user is the **Flight Director**: they make the calls. The crew are worker agents, one assignment each.
 
@@ -16,13 +16,13 @@ You are the **Captain**: you plan the flight, assign the crew, merge their work 
 - Clear and small: proceed, and say in the plan that no brief was made.
 - Otherwise: offer `/mission-control:brief` first, in one line at the top of your reply, and still draft the flight plan from what you have, so the user has something concrete to correct. Nothing launches until either a brief is confirmed or the user says to go without one.
 
-Without a brief, take **Verified means** from the project's own checks (e.g. CLAUDE.md, `package.json` scripts) and mark it `(my guess)`.
+Without a brief, take **Verified means** (gate checks) from the project's own checks (e.g. CLAUDE.md, `package.json` scripts) and mark it `(my guess)`.
 
 If neither $ARGUMENTS nor the conversation holds a task, ask `what's the mission?` and stop.
 
 Don't open with a list of questions. A risky gap the request leaves open (convention 3) is not guessed: list it in the plan under **Needs your call**, as a statement of what's undecided, and name the assignments it affects. Smaller gaps: decide, mark `(my guess)`, and move on.
 
-**Autonomy.** Effective level: the brief's **Autonomy**, else `autonomy:` in `.mission-control/config.md`, else `commit`. Read `config.md` if it exists (plain `key: value` lines; unknown keys ignored). It also gives `crew-command` (unset if missing).
+**Autonomy.** Effective level: the brief's **Autonomy**, else `autonomy:` in `.mission-control/config.md`, else `commit`. Read `config.md` if it exists (plain `key: value` lines; unknown keys ignored). It also gives `crew-command` (unset if missing). `config.md` is the per-repo setting (`bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --autonomy <level>` writes it). If the level is `commit` and the user's branch is the repo's default branch, say in the plan's header line: "on the default branch: recommend `autonomy: push` (PR from `mc/<id>`), not a merge into local <default>".
 
 **Mission files.** Find the mission folder with the plugin script. It prints the absolute `.mission-control/` path, in the main repo (also when run from inside a worktree), else the current directory, creating it if missing:
 
@@ -30,7 +30,7 @@ Don't open with a list of questions. A risky gap the request leaves open (conven
 bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh"
 ```
 
-Shell variables don't survive between commands, so copy the printed absolute path and use it literally from then on (below, `<mc>`). `<root>`, the main repo, is the parent directory of `<mc>`. Never locate `.mission-control/` with `git rev-parse --show-toplevel`: inside a worktree that's the worktree, not the main repo.
+The path is the only line on stdout. A note on stderr (`added .mission-control/ to <repo>/.gitignore`) means the script just ignored the folder in the repo's `.gitignore`: tell the user in one line (that `.gitignore` change is theirs to commit, not mission work). Shell variables don't survive between commands, so copy the printed absolute path and use it literally from then on (below, `<mc>`). `<root>`, the main repo, is the parent directory of `<mc>`. Never locate `.mission-control/` with `git rev-parse --show-toplevel`: inside a worktree that's the worktree, not the main repo.
 
 **Current mission first.** Check `"<mc>/missions/"*/state.md` for a current mission (`status:` not `launched` or `aborted`).
 - **Iterating on it** (the user comes from `/mission-control:go-no-go` with iterate or re-run, or says they're continuing it): reuse it. Keep its id, folder, `base:`, `## Pre-existing changes` and every `## Needs your call` item. Update `brief.md` if the brief changed, set `status: planning` and `verdict: none` (the work is about to change), and plan the new flight. A worktree mission keeps its mission branch and worktree.
@@ -69,7 +69,7 @@ pr: none
 | engineer-1 | worktree | /work/shop-mc-2026-11-05-saved-carts--engineer-1 | mc/2026-11-05-saved-carts--engineer-1 | - | running |
 ```
 
-Field values: `status` is `planning`, `flight`, `landed`, `launched` or `aborted` (start at `planning`). `mode` is `subagents`, `worktrees` or `mixed`. `mission-branch` is `mc/<id>` or `none`. `base` is `none` until the flight starts, then the full hash of the commit the mission starts from (section 4); every diff of the mission's work is taken from it. `## Pre-existing changes` lists, one `- <path>` per line, the files that already had uncommitted changes when the flight started (they're the user's, not the mission's, and are never committed as mission work), or the single line `none` (also its value until the flight starts). `verdict` is `none`, `verified`, `partially verified` or `unverified`. `pr` is `none` until `/mission-control:go-no-go` opens the mission's PR, then `#N` (an older `state.md` without it means `none`). Each item ends with ` · <source>`, where source is `plan` (raised by you, the Captain: a risky gap found while planning, a blocked crew report, a merge conflict), `crew #N` (a crew question parked as #N), `decisions` or `changelog`. With no items, leave the section empty under its heading.
+Field values: `status` is `planning`, `flight`, `landed`, `launched` or `aborted` (start at `planning`). `mode` is `subagents`, `worktrees` or `mixed`. `mission-branch` is `mc/<id>` or `none`. `base` is `none` until the flight starts, then the full hash of the commit the mission starts from (section 4); every diff of the mission's work is taken from it. `## Pre-existing changes` lists, one `- <path>` per line, the files that already had uncommitted changes when the flight started (they're the user's, not the mission's, and are never committed as mission work), or the single line `none` (also its value until the flight starts). `verdict` is `none`, `verified`, `partially verified` or `unverified`. `pr` is `none` until `/mission-control:go-no-go` opens the mission's PR, then `#N` (an older `state.md` without it means `none`). Each item ends with ` · <source>`, where source is `plan` (raised by you, the Captain: a risky gap found while planning, a blocked crew report, a merge conflict), `crew #N` (a crew question parked as #N), `decisions`, `changelog`, or `override` (the user's "launch anyway" on a non-verified verdict, recorded by go-no-go). Only risky items (security, data, money, deploy, public APIs, anything hard to reverse) are written here open; low-risk ones are decided and recorded for `decisions`. With no items, leave the section empty under its heading.
 
 `## Crew` is the last section: one row per crew member. **Only change it with the crew script**, never with a heredoc (it adds the section if missing and keeps every other line):
 
@@ -88,7 +88,7 @@ Read what's cheap and relevant (the brief, the files the task touches, CLAUDE.md
 - **Role and task:** one concrete outcome. Roles: researcher, engineer, reviewer, comms (changelog), or another you name.
 - **Owns:** the files or areas it may change. Research and review assignments say `read-only`.
 - **Brings back:** findings, changes made, problems, open questions.
-- **Verify with:** the exact checks it runs on its own work, taken from the brief's **Verified means** and narrowed to the assignment (e.g. `npm test` for an engineer; for a researcher, every claim cites `file:line` that it re-opened). Subagents that run in parallel share one working tree, so their self-checks cover only their own files (e.g. one test file); a shared suite runs once the whole parallel group has finished, by you or by the next sequenced assignment.
+- **Verify with:** the exact checks it runs on its own work, taken from the brief's **Verified means** gate checks and narrowed to the assignment (e.g. `npm test` for an engineer; for a researcher, every claim cites `file:line` that it re-opened). Subagents that run in parallel share one working tree, so their self-checks cover only their own files (e.g. one test file); a shared suite runs once the whole parallel group has finished, by you or by the next sequenced assignment.
 - **Mode:** subagent or worktree session (section 3).
 - **Order:** which parallel group, or what it runs after (section 2).
 
@@ -119,9 +119,11 @@ In every mode, check `git -C "<root>" status --porcelain`. Files it lists are pr
 - **Worktree or mixed mode:** the mission branch is cut from HEAD, so they aren't included. Say so under **Needs your call** (commit or stash first, or go without those changes).
 - **Subagent mode:** the crew works in the same tree. If an assignment owns a file that's already changed, the mission's edits can't be told apart from the user's: say so under **Needs your call** (commit or stash it first). Other pre-existing changes are only listed.
 
+Keep the plan terse: one line per assignment field, no prose. A revised plan shows only what changed.
+
 End with `Tell me what's wrong.` Then stop. Don't touch code, create branches or worktrees, or launch crew before the user answers. A reply like "fine" or "go" counts as approval; anything else, revise the plan and show it again.
 
-**Open items gate launches.** An assignment affected by an open **Needs your call** item doesn't launch until that item is answered. "go" launches only the unaffected assignments; then ask the open items, one at a time, most important first.
+**Only risky open items gate launches.** An assignment affected by an open (risky) **Needs your call** item doesn't launch until that item is answered; low-risk gaps never hold anything. "go" launches only the unaffected assignments; then ask the open items in one numbered batch, most important first.
 
 Small missions (one crew member, or you doing it alone) may say so and go straight on after the answer, but the plan is still shown first.
 
@@ -154,7 +156,7 @@ The crew's standing orders (verbatim in every assignment, from the template): st
 
 As reports come back:
 - Keep `## Crew` current as reports come in: `status=done` on a report with its **Verify with** output, `status=blocked` on a blocked one (back to `running` when re-dispatched), `status=failed` if it gave up or you dropped it, `status=merged` once its work is in the combined result (merged into `mc/<id>`, committed there, or in subagent mode, reported done in the shared tree), and `pr=#N` if a crew member's branch got a PR.
-- A **blocked** report is a risky gap: add it to `state.md` under **Needs your call** (source `plan`, naming the crew member) and ask the user (one question at a time). Don't answer it for them. Once they answer, mark it `[x] … → <answer>` and resume or re-dispatch that crew member with the answer added to its assignment.
+- A **blocked** report is a risky gap: add it to `state.md` under **Needs your call** (source `plan`, naming the crew member) and ask the user (batched with any other open item). Don't answer it for them. Once they answer, mark it `[x] … → <answer>` and resume or re-dispatch that crew member with the answer added to its assignment.
 - Check each report has its **Verify with** output. A report without it isn't done: send it back.
 - Start the next sequenced assignment only when the one before it has reported. In worktree mode, merge it into the mission branch first, so the next one starts from its work.
 - Gaps the crew parked show up in `/mission-control:parked crew`; go-no-go checks them before launch.
@@ -164,6 +166,6 @@ As reports come back:
 1. Collect every report and change. In worktree or mixed mode, every subagent's work is committed on `mc/<id>` and the crew branches are merged into it inside the mission worktree (see `worktrees.md`); a merge conflict stops the landing.
 2. Set `status: landed` in `state.md`.
 3. Run `/mission-control:verify` on this mission's combined result (in worktree or mixed mode, the mission worktree). It records the verdict in `state.md`.
-4. Hand off: tell the user to run `/mission-control:go-no-go` (don't invoke it yourself), which briefs them and does what the autonomy level allows on "launch".
+4. Hand off: tell the user to run `/mission-control:go-no-go` or say "go-no-go" (don't invoke it on your own initiative), which briefs them and does what the autonomy level allows on "launch".
 
 If the user aborts: set `status: aborted`, leave any worktrees in place and list them.

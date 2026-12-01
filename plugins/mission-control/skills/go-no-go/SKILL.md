@@ -1,13 +1,12 @@
 ---
 name: go-no-go
-description: Use when a mission-control mission (or any significant change) has landed and the user is deciding whether to ship it, or says "launch" on a landed mission. Briefs the Flight Director (verdict, open calls, what changed, commits, version and changelog, recommendation, autonomy) and, on "launch", does what the autonomy level allows behind its gates.
-disable-model-invocation: true
+description: Use only when the user explicitly asks for a go/no-go ("go-no-go", "go/no-go", "launch it", "ship the mission") on a landed mission-control mission or significant change. Never on your own initiative, never for a plain "commit" or "push" request. Briefs the Flight Director (verdict, open risky calls, what changed, commits, version and changelog, recommendation, autonomy) and, on "launch", does what the autonomy level allows behind its risk gates.
 argument-hint: "[launch | mission id — defaults to the current mission]"
 ---
 
 Go/no-go for: $ARGUMENTS (if empty: the current mission, else the significant change made in this session)
 
-Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: the briefing is a playback that marks inferences `(my guess)` and ends with a critique question (never "looks good?", "ok?", "shall I proceed?"); one question at a time; stop and ask on risky gaps (security, data, money, deploy, user-facing behavior, public APIs, anything hard to reverse); evidence over claims (only checks run in this session after the latest change, verbatim output); depth matches stakes, and skipped steps are named.
+Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: the briefing is a playback that marks inferences `(my guess)` and ends with a critique question (never "looks good?", "ok?", "shall I proceed?"); batch questions (all open ones in one message, numbered, most important first; the user may skip some); stop and ask on risky gaps (security, data, money, deploy, public APIs, anything hard to reverse); evidence over claims (only checks run in this session after the latest change, verbatim output); depth matches stakes, and skipped steps are named.
 
 You are the **Captain**, briefing the **Flight Director** (the user), who makes the call. Nothing reaches the user's branch or the remote before they say "launch", and then only what the autonomy level allows.
 
@@ -18,7 +17,7 @@ Get `<mc>`, the absolute `.mission-control/` path in the main repo (also from in
 With no mission, brief on the significant change made in this session (the diff), with no state file: skip the state updates below, and take autonomy from `config.md` or the default.
 
 From the mission folder read:
-- `state.md`: `status`, `autonomy`, `mode`, `mission-branch`, `base` (the commit the mission started from), `verdict`, `pr` (`none` or `#N`; missing means `none`; add it after `verdict` when you set it), the paths under `## Pre-existing changes` (the user's uncommitted changes from before the flight, never mission work), and the items under `## Needs your call` (`- [ ]` open, `- [x]` resolved). Keep its format exactly: `key: value` fields in order, then `## Pre-existing changes`, then `## Needs your call` with items as `- [ ] <item> · <source>` or `- [x] <item> · <source> → <answer>`, source one of `plan`, `crew #N`, `decisions`, `changelog`, then `## Crew` (a table; change it only with `bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" set "<state.md>" <crew-id> key=value…`). Rewrite it whole with a Bash heredoc, keeping every line you don't change, the `## Crew` table included.
+- `state.md`: `status`, `autonomy`, `mode`, `mission-branch`, `base` (the commit the mission started from), `verdict`, `pr` (`none` or `#N`; missing means `none`; add it after `verdict` when you set it), the paths under `## Pre-existing changes` (the user's uncommitted changes from before the flight, never mission work), and the items under `## Needs your call` (`- [ ]` open, `- [x]` resolved). Keep its format exactly: `key: value` fields in order, then `## Pre-existing changes`, then `## Needs your call` with items as `- [ ] <item> · <source>` or `- [x] <item> · <source> → <answer>`, source one of `plan`, `crew #N`, `decisions`, `changelog`, `override`, then `## Crew` (a table; change it only with `bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" set "<state.md>" <crew-id> key=value…`). Rewrite it whole with a Bash heredoc, keeping every line you don't change, the `## Crew` table included.
 - `brief.md`: the goal, **Verified means**, **Autonomy**, **Tracker**.
 
 A mission whose status isn't `landed` yet (`planning`, `flight`) isn't ready: say so, name what's left (e.g. crew still out, verify not run), and offer `/mission-control:execute` to finish it. Stop there.
@@ -30,9 +29,10 @@ A mission whose status isn't `landed` yet (`planning`, `flight`) isn't ready: sa
   bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" list --mission <mission-id> --crew-only
   ```
   Each line is `- #N · <date> · [crew:<crew-id> · mission:<id>] <question> — assumed: <assumption>`; `nothing parked` means none.
-- **Decisions:** the "needs your call" items `/mission-control:decisions` would raise for this work (invented values, risky defaults, scope cuts). Add new ones to `state.md` as `- [ ] <item> · decisions`.
+- **Decisions:** the **risky** items `/mission-control:decisions` would raise for this work (security, data, money, deploy, public APIs, anything hard to reverse). Add new ones to `state.md` as `- [ ] <item> · decisions`. Low-risk choices are not "needs your call" items.
+- **Classify every open item and parked crew question by risk.** Risky = security, data, money, deploy, public APIs, anything hard to reverse; when unsure, risky. Only risky ones block launch. A **low-risk** parked crew question is **accepted** as assumed: listed under **Accepted (low risk)** in the briefing, marked in `state.md` as `- [x] <question> · crew #N → accepted (low risk)` (added if it wasn't there), and removed from the parking lot (`bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" remove <N>`). Do this when you brief, not only on launch: the user objects in their reply if they disagree. A low-risk open `- [ ]` item from another source is handled the same way (`→ accepted (low risk)`). Fields like **What I care about** or **My hypothesis** are never items.
 - **The diff**, from `base:` (copy the hash and use it literally). Subagent mode: the user's tree, `git -C "<root>" diff <base>` and `git -C "<root>" status --porcelain`, new files read whole; leave out the files under `## Pre-existing changes` (they're the user's). Worktree or mixed mode: the combined result is in the mission worktree `<wt>` = `<parent of root>/<repo>-mc-<mission-id>` (branch `mc/<mission-id>`; in mixed mode it holds the subagents' committed work too): `git -C "<wt>" diff <base>` (committed and uncommitted mission work) and `git -C "<wt>" status --porcelain`, new files read whole. Anything `status --porcelain` lists in `<wt>` is uncommitted mission work and blocks launch (step 6). With `base: none` (an older state file), use `git -C "<wt>" merge-base HEAD <the user's branch>` (subagent mode: the uncommitted changes).
-- **The verdict.** `verdict:` from `state.md`, as `/mission-control:verify` recorded it. If verify ran in this session after the latest change, quote its checks. If not, say the verdict was recorded earlier and not re-checked here; if the definition's checks are safe and read-only (tests, lint, typecheck, build), run them now and paste the output. A verdict of `none` means verify never ran: recommend `/mission-control:verify` first.
+- **The verdict.** `verdict:` from `state.md`, as `/mission-control:verify` recorded it (computed from the brief's gate checks only; post-merge/manual checks never lower it). If verify ran in this session after the latest change, quote its checks. If not, say the verdict was recorded earlier and not re-checked here; if the definition's checks are safe and read-only (tests, lint, typecheck, build), run them now and paste the output. A verdict of `none` means verify never ran: recommend `/mission-control:verify` first.
 - **Version scheme and changelog:** git tags, `package.json`, `plugin.json`, `CHANGELOG.md` headings. The repo's commit message conventions: `git log --oneline -10`.
 
 ## 3. Version and changelog
@@ -58,16 +58,19 @@ Mission: <id> · status: <status> · mode: <mode>
 
 ## Decisions
 ### Needs your call
-- <open state.md items, one per line, with their source>
+- <open risky state.md items, one per line, with their source>
 - Crew #N (<crew-id>): <question> · assumed: <assumption>
 <or: none>
-<each crew question once, by #N: one already in state.md as an open `crew #N` item is shown here, with its assumption, and not repeated from the park.sh list>
+<each risky crew question once, by #N: one already in state.md as an open `crew #N` item is shown here, with its assumption, and not repeated from the park.sh list>
+### Accepted (low risk)
+- Crew #N: <question> → <assumption>   <one line each; or omit the subsection if none>
 
 ## What changed
 - <short, user-level change> · `file:line`
 
 ## Commits
 <how the work is split into commits and branches, and why; what each contains. Follow the repo's message conventions.>
+<PR body plan (at `push` and above): summary, the gate checks' results, and the brief's post-merge/manual checks as an unchecked `- [ ]` checklist.>
 
 ## Version and changelog
 Proposed: <old> → <new> (<major | minor | patch>: <reason>)
@@ -79,8 +82,9 @@ Written to <file>: <only on launch at `deploy`, or if you ask>
 
 ## Autonomy in effect
 <level> (from <the brief | config.md | default>). On "launch" I will: <the exact actions>. Left to you: <the rest>.
-<anything blocked by a gate, and what blocks it. While the verdict isn't verified, any item or parked crew question is open, or the mission worktree has uncommitted changes, the local commits are blocked too: say so.>
-<if your branch is the repo's default branch and the level is `push` or `merge`: the work goes up as branch `mc/<mission-id>` with a PR from it; the default branch itself is never pushed below `deploy`.>
+<anything blocked by a gate, and what blocks it: a risky open item, a risky parked crew question, uncommitted changes in the mission worktree, or a verdict that isn't verified (that one the user can override with "launch anyway").>
+<at `push` or `merge`: the work goes up as branch `mc/<mission-id>`, pushed as-is, with a PR from it; your local default branch is never touched.>
+<at `commit` with your branch being the repo's default branch: recommend `push` instead ("say 'launch at push'"), since merging into local <default> makes it diverge from origin.>
 
 ## Tracker updates   (only if the brief's Tracker asks for them)
 <exactly what will be posted where>
@@ -92,6 +96,8 @@ Mark inferences `(my guess)`. End with:
 
 Then stop. Optionally, when the change is risky, offer `/mission-control:quiz` before launch, in one line above the ending.
 
+Keep the briefing terse: one line per item, no prose paragraphs. After the first briefing, a re-brief shows only what changed (items resolved, gates now passing).
+
 **"launch" given up front** (in $ARGUMENTS or with the request, before the user has seen this briefing): still show the briefing in full, then act as in step 6 ("Launch"), whose gate check comes first: with an open item, nothing is committed or merged.
 
 ## 5. Captain autonomy
@@ -101,27 +107,36 @@ Then stop. Optionally, when the change is risky, offer `/mission-control:quiz` b
 | Level | Captain does after "launch" | Leaves to the human |
 |---|---|---|
 | `recommend` | nothing on the user's branch or remote; proposes commits. Worktree mode off | everything |
-| `commit` **(default)** | organizes local commits on the user's branch (merging the mission branch, if there is one) | push, PR, merge, deploy |
-| `push` | + pushes the branch (`mc/<mission-id>` if yours is the default branch), opens a PR | merge, deploy |
+| `commit` **(default)** | organizes local commits on the user's branch (merging the mission branch, if there is one). On the default branch: recommends `push` instead (below) | push, PR, merge, deploy |
+| `push` | commits on `mc/<mission-id>`, pushes it as-is, opens a PR from it. Never merges into the user's local branch | merge, deploy |
 | `merge` | + merges the PR | deploy |
 | `deploy` | + releases/deploys with the project's documented command, writes the changelog and version | none (still briefed after) |
 
-- **Precedence:** brief's **Autonomy** > `config.md` > default `commit`. (`config.md` is `.mission-control/config.md`, plain `key: value` lines; a missing file or field means the default.)
-- **Gates (every level from `commit` up):** the action happens only if the verdict is **verified**, there are **no open "needs your call" items**, and **no open parked crew questions** for the mission. Otherwise the Captain makes no commits and no merge, stops, and reports what's blocking, whatever the level.
-  Check all three before the first commit or merge: `verdict: verified` in `state.md`; no `- [ ]` line under its `## Needs your call`; and `bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" list --mission <mission-id> --crew-only` prints `nothing parked`. In worktree or mixed mode, also `git -C "<wt>" status --porcelain` prints nothing: uncommitted work in the mission worktree would be left out of the launch.
-- **Default branch:** at `push` and `merge`, if your branch is the repo's default branch, the Captain pushes a feature branch `mc/<mission-id>` and opens the PR from it. The default branch itself is never pushed below `deploy`.
+- **Precedence:** brief's **Autonomy** > `config.md` > default `commit`. (`config.md` is `.mission-control/config.md`, plain `key: value` lines, e.g. `autonomy: push`; `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --autonomy <level>` writes it. A missing file or field means the default.)
+- **Gates (every level from `commit` up), by risk:** the action happens only if
+  1. the verdict is **verified**, or the user explicitly said "launch anyway" for this verdict in this session (record it in `state.md` under `## Needs your call` as `- [x] launch with verdict <verdict> · override → launch anyway`);
+  2. **no risky open item**: no `- [ ]` line remains under `## Needs your call` (low-risk ones were accepted when you briefed, so any left are risky);
+  3. **no risky parked crew question**: `bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" list --mission <mission-id> --crew-only` lists none you classified risky (low-risk ones were accepted and removed);
+  4. in worktree or mixed mode, `git -C "<wt>" status --porcelain` prints nothing (uncommitted mission work would be left out of the launch).
+  Otherwise the Captain makes no commits and no merge, stops, and reports what's blocking, whatever the level. "Launch anyway" overrides only gate 1; risky items need answers.
+- **Default branch:** never merged into or committed on below `deploy` at `push`/`merge`, and never pushed below `deploy`. Work reaches it only through the PR from `mc/<mission-id>`.
 - **Never inferred:** force-push, history rewrite, deleting remote branches, and a prod deploy without a documented deploy command. These need an explicit instruction in the session, whatever the level.
 - Commits follow the repo's existing message conventions and identity. Commit messages carry no attribution beyond what the host requires.
 
 ## 6. On the user's answer
 
 **Launch:** act up to the autonomy level, and recommend the rest.
-0. **Gates first**, before any commit or merge of `mc/<mission-id>` (at `recommend` there's nothing to gate: propose the commits and stop). If any gate fails: make no commits and no merge, touch nothing on the user's branch or the remote, keep `status: landed`, and list what must be resolved first: the verdict if it isn't `verified`, every open `- [ ]` item, each open parked crew question by # (with its question), and in worktree or mixed mode every path `git -C "<wt>" status --porcelain` lists (uncommitted mission work: commit it on `mc/<mission-id>` and re-verify, or drop it). Then take the answers as below.
-1. **`commit` part** (levels `commit` and above): make the commits shown under **Commits**.
-   - Subagent mode (`mission-branch: none`): commit directly on the user's branch, staging only the mission's files by name (`git -C "<root>" add <path>…`, never `git add -A` or `.`). Files under `## Pre-existing changes` are never staged or committed.
-   - Worktree or mixed mode: merge `mc/<mission-id>` (in mixed mode it holds the subagents' committed work too) into the user's branch, organizing the local commits. A conflict stops the launch: `git merge --abort`, add a `- [ ] … · plan` item naming the files, and ask. Then remove the mission worktree only if it's clean (`git -C "<worktree>" status --porcelain` prints nothing) and its branch is merged: `git -C "<root>" worktree remove "<worktree>"`. Never with `--force`; a worktree that isn't clean or merged stays, and you list it.
-2. **Above `commit`** (gates already passed in step 0): push and open the PR (`push`) and record it as `pr: #N` in `state.md`, merge it (`merge`), and at `deploy` write the changelog entry and version, then release with the project's documented deploy command. No documented command: stop and ask, never infer one.
-   - **On the default branch:** find the repo's default branch (`git -C "<root>" symbolic-ref --short refs/remotes/origin/HEAD`, else ask the code host through whatever connector you have; if you can't tell, treat your branch as the default). If your branch is it, at `push` and `merge` push the launched commits as a feature branch instead, `git -C "<root>" push origin "HEAD:refs/heads/mc/<mission-id>"`, and open the PR from `mc/<mission-id>` into the default branch. Never push the default branch itself below `deploy`. Say that your local default branch now holds commits the remote doesn't have until the PR is merged.
+0. **Gates first**, before any commit or merge (at `recommend` there's nothing to gate: propose the commits and stop). If any gate fails: make no commits and no merge, touch nothing on the user's branch or the remote, keep `status: landed`, and list in one short block what must be resolved first: the verdict if it isn't `verified` (and that "launch anyway" overrides it), every risky open item, each risky parked crew question by # (with its question), and in worktree or mixed mode every path `git -C "<wt>" status --porcelain` lists (uncommitted mission work: commit it on `mc/<mission-id>` and re-verify, or drop it). Then take the answers as below.
+   Find the repo's default branch first: `git -C "<root>" symbolic-ref --short refs/remotes/origin/HEAD`, else ask the code host through whatever connector you have; if you can't tell, treat your branch as the default.
+1. **At `commit`:** make the commits shown under **Commits**.
+   - **Your branch is the default branch:** don't merge into it or commit on it. Leave the work committed on `mc/<mission-id>` (subagent mode: `git -C "<root>" switch -c "mc/<mission-id>"`, then commit there, staging as below; say the user is now on that branch) and recommend `push`. Merge into the local default branch only if the user explicitly says so ("merge locally").
+   - Subagent mode (`mission-branch: none`), on a non-default branch: commit directly on the user's branch, staging only the mission's files by name (`git -C "<root>" add <path>…`, never `git add -A` or `.`). Files under `## Pre-existing changes` are never staged or committed.
+   - Worktree or mixed mode, on a non-default branch: merge `mc/<mission-id>` (in mixed mode it holds the subagents' committed work too) into the user's branch. A conflict stops the launch: `git merge --abort`, add a `- [ ] … · plan` item naming the files, and ask. Then remove the mission worktree only if it's clean (`git -C "<worktree>" status --porcelain` prints nothing) and its branch is merged: `git -C "<root>" worktree remove "<worktree>"`. Never with `--force`; a worktree that isn't clean or merged stays, and you list it.
+2. **At `push` and `merge`:** never merge the mission branch into the user's local branch.
+   - Worktree or mixed mode: `mc/<mission-id>` already holds the commits. Push it as-is: `git -C "<root>" push -u origin "mc/<mission-id>"`.
+   - Subagent mode: `git -C "<root>" switch -c "mc/<mission-id>"`, commit the mission's files there (staged by name, as above), push it. Say the user is now on `mc/<mission-id>` (their pre-existing changes came along, uncommitted).
+   - Open the PR from `mc/<mission-id>` into the default branch (or into the user's branch, if that's a non-default branch on the remote: say which). The PR body: summary, the gate checks' results, and the brief's **Post-merge / manual checks** as an unchecked `- [ ]` checklist. Record it as `pr: #N` in `state.md`. At `merge`, merge the PR with the repo's usual method (e.g. squash, if that's what its history shows).
+   - At `deploy`: as `merge`, then write the changelog entry and version and release with the project's documented deploy command. No documented command: stop and ask, never infer one. Only `deploy` may push the default branch.
 3. **Trackers:** only if the brief's **Tracker** asks for updates (statuses, PR/commit links, the changelog entry). Post exactly what the briefing showed, with whatever connector the host has for that tool. No connector: give ready-to-paste drafts. If **Tracker** is empty or says nothing about updating, touch no tracker.
 4. **Changelog to file:** only at `deploy`, or when the user asks for it.
 5. Set `status: launched` in `state.md` once everything the level allows is done. In `## Crew`, set every `done` row to `status=merged` (`crew.sh set`, as in section 1): their work is in the launch. If a gate or a conflict stopped you, keep `status: landed`.
@@ -133,8 +148,10 @@ Then stop. Optionally, when the change is risky, offer `/mission-control:quiz` b
 
 **Re-run:** run `/mission-control:execute` again with the same brief, e.g. after an environment fix. It reuses this mission too.
 
-**Answers to "needs your call" items**, one at a time, most important first:
+**Answers to "needs your call" items** (the user may answer several in one reply):
 - mark each in `state.md` as `- [x] <item> · <source> → <the user's answer>`;
 - a parked crew question (one in `state.md` and the parking lot is one question, answered once): also `bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" remove <N>`, and add it to `state.md` as resolved (`- [x] <question> · crew #N → <answer>`) if it wasn't there. If the answer differs from the crew's assumption, the work has to change before launch: offer **iterate**.
 
-Once the last open item is answered, show the gates again and ask `Launch, iterate, rethink, or re-run? Tell me what's wrong.`
+**"Launch anyway"** (explicit, from the user, after seeing a non-verified verdict): record the override in `state.md` (step 5, gate 1) and launch, if the other gates pass. Never infer it from "launch" alone.
+
+Once the last risky open item is answered, show the gates again (only what changed) and ask `Launch, iterate, rethink, or re-run? Tell me what's wrong.`
