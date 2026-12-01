@@ -6,7 +6,7 @@ As agents get better, their output looks finished and is usually right, and that
 
 It gets worse once there's more than one agent. A crew of agents produces more work, faster, across more files, and every hand-off is one more place to stop paying attention. Two agents edit the same file. One guesses an answer that was yours to give. "Tests pass" turns up in a report with no output behind it.
 
-mission-control runs agent work like a space mission. You're the Flight Director: you brief, make the calls, and give the go/no-go. The Captain plans the flight and runs the crew. Every hand-off is a point where you stay in charge, and the plugin makes that cheap. It replaces `no-surrender`: all five of its commands and its Stop guard are here, plus exploring, orchestrating, layered verification, parking and the launch decision.
+mission-control runs agent work like a space mission. You're the Flight Director: you brief, make the calls, and give the go/no-go. The Captain plans the flight and runs the crew. Every hand-off is a point where you stay in charge, and the plugin makes that cheap. It replaces `no-surrender`: all five of its commands are here, plus exploring, orchestrating, layered verification, parking and the launch decision.
 
 v1 is software-first: git, tests, commits and worktrees are the worked examples. The steps are written in neutral words, so other kinds of work can be added later.
 
@@ -148,31 +148,6 @@ A crew member needs to:
 
 Worktree mode is off at `recommend` autonomy.
 
-## Stop guard
-
-Commands only help if you remember to run them, and you stop remembering at exactly the moment you've started to drift. So the plugin also installs a `Stop` hook that makes the two most important checks automatic.
-
-When Claude changed files during a turn (with `Edit`, `Write`, `MultiEdit`, or `NotebookEdit`), it can't finish until its final message ends with:
-
-- **`## Evidence`:** the checks it actually ran, with verbatim output, what each proved and didn't prove, and a verdict.
-- **`## Decisions`:** every choice you didn't specify, with "needs your call" items first.
-
-If a section is missing, the hook sends Claude back once to add it. Turns that change no files (questions, chat, research) finish normally. `verify` and `go-no-go` use these same headings, so mission output passes without repeating itself.
-
-**Limits:**
-- The hook blocks at most once per stop, so it can never trap a session in a loop.
-- It fails open: if `jq` or the transcript is unavailable, Claude stops normally.
-- File changes made only through `Bash` (`sed`, scripts) aren't detected.
-- It's the one Claude Code-specific piece. Everything else is plain instructions and shell scripts.
-
-**Turn it off** for a project by adding this to `.claude/settings.json`:
-
-```json
-{ "env": { "MISSION_CONTROL_STOP_GUARD": "off" } }
-```
-
-Set it in your shell to turn it off everywhere. The old `NO_SURRENDER_STOP_GUARD=off` still works.
-
 ## Coming from no-surrender
 
 mission-control replaces `no-surrender`. Uninstall it and install this:
@@ -189,7 +164,7 @@ mission-control replaces `no-surrender`. Uninstall it and install this:
 | `/no-surrender:evidence` | `/mission-control:evidence` |
 | `/no-surrender:decisions` | `/mission-control:decisions` (now also lists parked crew questions) |
 | `/no-surrender:quiz` | `/mission-control:quiz` |
-| `NO_SURRENDER_STOP_GUARD=off` | `MISSION_CONTROL_STOP_GUARD=off` (the old one still works) |
+| Stop guard hook | removed: use `/mission-control:evidence` and `/mission-control:decisions` when you want them |
 
 ## A typical mission
 
