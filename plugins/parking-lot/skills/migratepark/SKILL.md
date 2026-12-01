@@ -1,6 +1,6 @@
 ---
 name: migratepark
-description: Move local parked notes (~/.claude/parked.md) to the MCP backend with park_idea.
+description: Move local parked notes (~/.claude/parked.md) to corteza (or another MCP backend) with park_idea.
 disable-model-invocation: true
 allowed-tools: Bash(printenv PARKED_BACKEND), Bash(echo local)
 ---
