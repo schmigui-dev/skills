@@ -26,7 +26,7 @@ Fill every `<…>` before handing it out, with absolute paths. The Standing orde
 <worktree mode: write this report to "<abs path to reports/<crew-id>.md>">
 
 ## Verify with
-<the exact checks to run on your own work, from the brief's Verified means narrowed to this assignment, e.g. `npm test`, or for research: cite file:line for every claim and re-open each cited line>
+<the exact checks to run on your own work, from the brief's Verified means gate checks narrowed to this assignment, e.g. `npm test`, or for research: cite file:line for every claim and re-open each cited line>
 
 ## Mode
 <subagent:>
@@ -43,7 +43,7 @@ Worktree session in "<abs crew worktree path>", on branch `mc/<mission-id>--<cre
 
 ## Standing orders
 - Stay inside **Owns**. Do not change anything outside it. If the task needs a change outside it, stop and report that as blocked.
-- A question the brief doesn't cover and that is risky (security, data, money, deploy, user-facing behavior, public APIs, anything hard to reverse): stop and report it as blocked. Do not guess.
+- A question the brief doesn't cover and that is risky (security, data, money, deploy, public APIs, anything hard to reverse): stop and report it as blocked. Do not guess.
 - Any other question the brief doesn't cover: park it, take the most reversible option, record the assumption in your report, and continue. Park with exactly this command, with the question on stdin. Keep the closing `PARKED_NOTE` at the start of its own line. Inside the single quotes of `--assumed`, write a `'` as `'\''`.
 
 ```bash

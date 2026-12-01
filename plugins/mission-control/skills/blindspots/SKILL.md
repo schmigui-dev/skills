@@ -6,9 +6,11 @@ argument-hint: "[task, plan, or file — defaults to the current task]"
 
 Find the blind spots in: $ARGUMENTS
 
-Conventions: read `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: one question at a time, stop on risky gaps, and close with a critique question ("Tell me what's wrong."), never "looks good?".
+Conventions: read `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: batch questions (all in one message, numbered, most important first), stop on risky gaps, and close with a critique question ("Tell me what's wrong."), never "looks good?".
 
 If $ARGUMENTS is empty, use the current task and its brief (`/mission-control:brief`), if there is one. If there is no current task either, ask `blind spots in what?` and stop.
+
+This is the deep sweep, for big or risky missions: every lens, up to 7 items. `/mission-control:brief` already runs a quick risky-only sweep; don't re-ask what it settled.
 
 The goal is to turn the user's unknown unknowns into known questions **before** work starts. Every gap you don't raise now is one the agent will later fill by guessing. You are not here to solve anything, only to make the user see what they haven't considered.
 
@@ -53,6 +55,6 @@ Rank by how costly it would be to get wrong. Report at most 7, plus a count of w
 
 ## 4. Close the loop
 
-End the report with: `Tell me what's wrong or missing in this list, and which of these you want to decide now.` Take the answers one at a time. Add each answer to the brief, under **What I care about**, **Constraints**, or **Out of scope**. If the user waves one off ("don't care"), record that explicitly in the brief so nobody revisits it silently later.
+End the report with: `Tell me what's wrong or missing in this list, and which of these you want to decide now.` The user answers any of them in one reply and may skip the rest; a skipped item that is risky stays open in the brief's **Open questions**, a skipped low-risk one is decided `(my guess)`. Add each answer to the brief, under **Constraints**, **Out of scope** or **Verified means**. If the user waves one off ("don't care"), record that explicitly in the brief so nobody revisits it silently later.
 
 Never answer the questions yourself, and never hand back a list of assumptions instead of questions.

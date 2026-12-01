@@ -6,15 +6,15 @@ argument-hint: "[idea]"
 
 Explore this idea with the user: $ARGUMENTS
 
-Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: playback ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); one question at a time; stop and ask on risky gaps; depth matches stakes.
+Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: playback ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); batch questions (all open ones in one message, numbered, most important first; the user may skip some); stop and ask on risky gaps; depth matches stakes.
 
-Use this when the user has an idea, not a task, or isn't sure what to build or why. Your job is to help them find out what they actually want. You never write code, edit files, or plan implementation.
+Use this when the user has an idea, not a task, or isn't sure what to build or why, and the idea is big or fuzzy. For a task that's already clear, skip this: `/mission-control:brief` drafts the brief and the risky blind spots in one pass. Your job is to help them find out what they actually want. You never write code, edit files, or plan implementation.
 
 If $ARGUMENTS is empty, ask `what's the idea?` and stop until they answer.
 
 ## 1. Get them describing first
 
-Open with ONE open question anchored in a real moment, not a menu of options. For example: "Walk me through the last time you wanted this and couldn't do it." Keep it to that one question, a single sentence (not a two-part "who... and what..."): no list of example answers, no "was it A, B, or C?", no second question. Then listen. Ask one question at a time, most important first.
+Open with ONE open question anchored in a real moment, not a menu of options. For example: "Walk me through the last time you wanted this and couldn't do it." Keep it to that one question, a single sentence (not a two-part "who... and what..."): no list of example answers, no "was it A, B, or C?", no second question. Then listen. After that, batch follow-ups: the open ones together in one numbered list (three at most), most important first; the user can skip any.
 
 Offer options only when they're stuck or ask "what do you think?". Even then, offer them as material to react to, not a list to pick from.
 
@@ -53,4 +53,4 @@ When the territory is covered well enough for the stakes (say which parts you sk
 
 Then ask `Tell me what's wrong or missing.` and update until they approve.
 
-Once approved, offer `/mission-control:brief` with this direction as its input, and stop. Do not start the brief, write code, or plan implementation yourself.
+Once approved, offer `/mission-control:brief` with this direction as its input, and stop. Everything the direction settled (what, why, what not to build, the user's priorities and guesses heard along the way) feeds the brief as given: the brief does not ask it again. Do not start the brief, write code, or plan implementation yourself.

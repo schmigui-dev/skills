@@ -7,7 +7,7 @@ when_to_use: Invoke it as soon as the request says how the result must be checke
 
 Verify: $ARGUMENTS (if empty: the combined result of the mission this session ran, else the work done in this session)
 
-Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: evidence over claims (only checks run in this session after the latest change, with verbatim output); a proposed plan is a playback that marks inferences `(my guess)` and ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); stop and ask on risky gaps (security, data, money, deploy, user-facing behavior, public APIs, anything hard to reverse); depth matches stakes, and skipped steps are named.
+Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: evidence over claims (only checks run in this session after the latest change, with verbatim output); a proposed plan is a playback that marks inferences `(my guess)` and ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); stop and ask on risky gaps (security, data, money, deploy, public APIs, anything hard to reverse); depth matches stakes, and skipped steps are named.
 
 `verify` is the process. Its output uses the `evidence` report format (`${CLAUDE_SKILL_DIR}/../evidence/SKILL.md`).
 
@@ -26,6 +26,8 @@ Take the definition from, in order:
 1. The user's words in this message or $ARGUMENTS (every check the words name is a check you run and show; "run the tests and show me the output for an empty list" is two checks, not one).
 2. The brief's **Verified means** (in a mission: `<mc>/missions/<id>/brief.md`, step 2).
 3. The project's own checks (CLAUDE.md, `package.json` scripts, Makefile), marked `(my guess)`.
+
+**Gate checks vs. manual checks.** The brief's **Verified means** has two parts. **Gate checks** (runnable here: tests, lint, typecheck, build, scripted browser checks) are what you run, and the verdict is computed from them only. **Post-merge / manual checks** (need a real client, prod, a device, a human) are not run: list each under **Not checked** as `manual (post-merge): <check>`; they never lower the verdict. They go into the PR body as an unchecked checklist (go-no-go does that). An older brief without the split: classify each check yourself, `(my guess)`.
 
 Quote the definition at the top of the evidence. If the words leave a property implicit (e.g. what "works" or "right" means for this change), say how you read it, marked `(my guess)`.
 
@@ -111,6 +113,7 @@ Use the `evidence` format, then a Decisions section. Both headings are required 
 
 ### Not checked
 - <path, case, environment or crew claim with no evidence, and why>
+- manual (post-merge): <each post-merge / manual check from the brief>
 
 ### Verdict
 <verified | partially verified | unverified> against the definition above, in one line.
@@ -128,7 +131,7 @@ Use the `evidence` format, then a Decisions section. Both headings are required 
 
 The report is one message, written after every layer has finished. If something new arrives after you've reported (a late reviewer result, a fix), send the whole report again, updated, not just the change.
 
-Never upgrade the verdict because the work looks right. If it isn't **verified**, name the single most valuable next check.
+The verdict is **verified** when every gate check ran and passed and no reviewer finding is left open as risky; manual (post-merge) checks don't count against it. Never upgrade the verdict because the work looks right. If it isn't **verified**, name the single most valuable next check.
 
 **Record the verdict** only when verifying a mission (step 2): set `verdict:` in its `state.md` in place (`verified`, `partially verified` or `unverified`), keeping every other line. Read the items already under `## Needs your call` first, then add each of your **Needs your call** items there as `- [ ] <item> · plan`, unless an item (open or resolved) already says the same thing. Write the file with Bash (e.g. a heredoc of the whole updated file), keeping the `## Crew` table and the `pr:` field unchanged.
 

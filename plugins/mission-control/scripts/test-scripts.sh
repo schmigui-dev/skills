@@ -11,13 +11,49 @@ fail() { echo "FAIL $CURRENT: $*"; return 1; }
 
 test_init_creates_gitignore() {
   git init -q . || return 1
-  local out; out="$(bash "$INIT")"
+  local out; out="$(bash "$INIT" 2>/dev/null)"
   local want; want="$(pwd -P)/.mission-control"
   [ "$out" = "$want" ] || fail "printed '$out', want '$want'" || return 1
   [ "$(cat .mission-control/.gitignore; echo x)" = "$(printf '*\n!.gitignore\n!config.md\nx')" ] || fail "gitignore content wrong" || return 1
   cp .mission-control/.gitignore before
-  bash "$INIT" >/dev/null
+  bash "$INIT" >/dev/null 2>&1
   cmp -s before .mission-control/.gitignore || fail "second run changed gitignore" || return 1
+}
+
+test_init_adds_repo_gitignore_once() {
+  git init -q . || return 1
+  printf 'node_modules' > .gitignore   # no trailing newline
+  local err; err="$(bash "$INIT" 2>&1 >/dev/null)"
+  [ "$(cat .gitignore)" = "$(printf 'node_modules\n.mission-control/')" ] || fail "gitignore: $(cat .gitignore)" || return 1
+  case "$err" in *"added .mission-control/"*) ;; *) fail "no note: '$err'" || return 1 ;; esac
+  err="$(bash "$INIT" 2>&1 >/dev/null)"
+  [ "$(grep -c mission-control .gitignore)" = 1 ] || fail "added twice" || return 1
+  [ -z "$err" ] || fail "second run said '$err'" || return 1
+}
+
+test_init_respects_existing_ignore_line() {
+  git init -q . || return 1
+  printf '/.mission-control\n' > .gitignore
+  bash "$INIT" >/dev/null 2>&1
+  [ "$(cat .gitignore)" = "/.mission-control" ] || fail "changed: $(cat .gitignore)" || return 1
+}
+
+test_init_no_repo_gitignore_outside_git() {
+  bash "$INIT" "$PWD" >/dev/null 2>&1 || return 1
+  [ ! -e .gitignore ] || fail "wrote .gitignore outside a repo" || return 1
+}
+
+test_init_autonomy() {
+  git init -q . || return 1
+  local out; out="$(bash "$INIT" --autonomy push 2>/dev/null)"
+  [ "$out" = "$(pwd -P)/.mission-control" ] || fail "printed '$out'" || return 1
+  grep -qx 'autonomy: push' .mission-control/config.md || fail "not written" || return 1
+  printf 'crew-command: x\n' >> .mission-control/config.md
+  bash "$INIT" --autonomy merge >/dev/null 2>&1
+  [ "$(grep -c '^autonomy:' .mission-control/config.md)" = 1 ] && grep -qx 'autonomy: merge' .mission-control/config.md || fail "not replaced: $(cat .mission-control/config.md)" || return 1
+  grep -qx 'crew-command: x' .mission-control/config.md || fail "lost other keys" || return 1
+  local rc=0; bash "$INIT" --autonomy yolo >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 1 ] || fail "bad level exit $rc" || return 1
 }
 
 test_add_human() {
@@ -145,7 +181,7 @@ test_linked_worktree_uses_main_repo() {
   ( cd main && echo "from main" | bash "$PARK" add >/dev/null ) || return 1
   local out; out="$(cd main-mc-m && bash "$PARK" list)"
   [ "$out" = "- #1 · $today · from main" ] || fail "list from worktree got '$out'" || return 1
-  local mc; mc="$(cd main-mc-m && bash "$INIT")"
+  local mc; mc="$(cd main-mc-m && bash "$INIT" 2>/dev/null)"
   [ "$mc" = "$(cd main && pwd -P)/.mission-control" ] || fail "mc-init printed '$mc'" || return 1
   [ ! -e main-mc-m/.mission-control ] || fail ".mission-control created in the worktree" || return 1
   [ -z "$(git -C main-mc-m status --porcelain)" ] || fail "worktree not clean" || return 1

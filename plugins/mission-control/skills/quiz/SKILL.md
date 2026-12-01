@@ -6,7 +6,7 @@ argument-hint: "[scope] [n=5] [hard]"
 
 Quiz me on: $ARGUMENTS (if empty, the work done in this session)
 
-Conventions: read `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: one question at a time, and evidence over claims (the report describes what the change actually does, read from the diff).
+Conventions: read `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: one question at a time (the one exception to batched questions: a quiz is a test), and evidence over claims (the report describes what the change actually does, read from the diff).
 
 The rule is: **ship only after a perfect score.** The quiz tests whether the user understands what they are about to put their name on, well enough to defend it to the person who will maintain it. It is not trivia.
 
