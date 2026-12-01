@@ -52,6 +52,7 @@ mode: subagents
 mission-branch: none
 base: 9f3c2a17d4e8b6a05c1f7e2d93b4a68c0e5f1d27
 verdict: none
+pr: none
 
 ## Pre-existing changes
 - notes/todo.md
@@ -59,11 +60,26 @@ verdict: none
 ## Needs your call
 - [ ] Should guest carts be saved too? (affects engineer-1) · plan
 - [x] Keep the old /cart response shape? · crew #2 → yes, keep it
+
+## Crew
+
+| crew | mode | where | branch | pr | status |
+|---|---|---|---|---|---|
+| researcher-1 | subagent | - | - | - | done |
+| engineer-1 | worktree | /work/shop-mc-2026-11-05-saved-carts--engineer-1 | mc/2026-11-05-saved-carts--engineer-1 | - | running |
 ```
 
-Field values: `status` is `planning`, `flight`, `landed`, `launched` or `aborted` (start at `planning`). `mode` is `subagents`, `worktrees` or `mixed`. `mission-branch` is `mc/<id>` or `none`. `base` is `none` until the flight starts, then the full hash of the commit the mission starts from (section 4); every diff of the mission's work is taken from it. `## Pre-existing changes` lists, one `- <path>` per line, the files that already had uncommitted changes when the flight started (they're the user's, not the mission's, and are never committed as mission work), or the single line `none` (also its value until the flight starts). `verdict` is `none`, `verified`, `partially verified` or `unverified`. Each item ends with ` · <source>`, where source is `plan` (raised by you, the Captain: a risky gap found while planning, a blocked crew report, a merge conflict), `crew #N` (a crew question parked as #N), `decisions` or `changelog`. With no items, leave the section empty under its heading.
+Field values: `status` is `planning`, `flight`, `landed`, `launched` or `aborted` (start at `planning`). `mode` is `subagents`, `worktrees` or `mixed`. `mission-branch` is `mc/<id>` or `none`. `base` is `none` until the flight starts, then the full hash of the commit the mission starts from (section 4); every diff of the mission's work is taken from it. `## Pre-existing changes` lists, one `- <path>` per line, the files that already had uncommitted changes when the flight started (they're the user's, not the mission's, and are never committed as mission work), or the single line `none` (also its value until the flight starts). `verdict` is `none`, `verified`, `partially verified` or `unverified`. `pr` is `none` until `/mission-control:go-no-go` opens the mission's PR, then `#N` (an older `state.md` without it means `none`). Each item ends with ` · <source>`, where source is `plan` (raised by you, the Captain: a risky gap found while planning, a blocked crew report, a merge conflict), `crew #N` (a crew question parked as #N), `decisions` or `changelog`. With no items, leave the section empty under its heading.
 
-Keep the field order. Update a field in place as the mission moves (`planning` → `flight` → `landed`; `mode`, `mission-branch` and `base` once known). A resolved item becomes `- [x] <item> · <source> → <the user's answer>`. Write every plan-time risky gap into `state.md` with source `plan` when you show the plan.
+`## Crew` is the last section: one row per crew member. **Only change it with the crew script**, never with a heredoc (it adds the section if missing and keeps every other line):
+
+```bash
+bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" set "<mc>/missions/<id>/state.md" <crew-id> [mode=…] [where=…] [branch=…] [pr=…] [status=…]
+```
+
+`mode`: `subagent`, `worktree`, or `desktop-session` (you started it as a separate Claude Desktop session, e.g. with `start_session`). `where`: the absolute crew worktree path, or the Desktop session id (`local_…`); `-` for a subagent. `branch`: its branch, else `-`. `pr`: `#N` once a push opens one, else `-`. `status`: `planned` → `running` → `blocked` or `done` → `merged` (its work is in the mission's combined result), or `failed`. When you rewrite `state.md` whole with a heredoc, copy the `## Crew` section unchanged.
+
+Keep the field order. Update a field in place as the mission moves (`planning` → `flight` → `landed`; `mode`, `mission-branch` and `base` once known). A resolved item becomes `- [x] <item> · <source> → <the user's answer>`. Write every plan-time risky gap into `state.md` with source `plan` when you show the plan, and add every assignment to `## Crew` (`status=planned`, its `mode`). If the plan changes, update the rows (a dropped assignment: `status=failed`).
 
 ## 1. Plan the flight
 
@@ -128,7 +144,7 @@ The assignment format is the same in both modes, so a subagent assignment can be
 
 ## 4. During flight
 
-After the plan is answered: set `status: flight`; if `base:` is `none`, set it to the full hash `git -C "<root>" rev-parse HEAD` prints, and `## Pre-existing changes` to the paths `git -C "<root>" status --porcelain` prints now (or `none`). Then create any tickets and hand out assignments in the planned order.
+After the plan is answered: set `status: flight`; if `base:` is `none`, set it to the full hash `git -C "<root>" rev-parse HEAD` prints, and `## Pre-existing changes` to the paths `git -C "<root>" status --porcelain` prints now (or `none`). Then create any tickets and hand out assignments in the planned order. When a crew member launches, set its row to `status=running` with its `where` and `branch` (worktree: the crew worktree path and branch; Desktop session: the session id and its branch once known).
 
 Fill the standing orders' park command with absolute paths at assignment time:
 - main repo: `<root>`;
@@ -137,6 +153,7 @@ Fill the standing orders' park command with absolute paths at assignment time:
 The crew's standing orders (verbatim in every assignment, from the template): stay inside **Owns**; a risky question the brief doesn't cover → stop and report blocked; any other gap → park it with the exact command, take the most reversible option, record the assumption, continue; self-check with **Verify with**, verbatim output; never run `/mission-control:verify` or start reviewer agents (crew only self-check, so reviews don't nest).
 
 As reports come back:
+- Keep `## Crew` current as reports come in: `status=done` on a report with its **Verify with** output, `status=blocked` on a blocked one (back to `running` when re-dispatched), `status=failed` if it gave up or you dropped it, `status=merged` once its work is in the combined result (merged into `mc/<id>`, committed there, or in subagent mode, reported done in the shared tree), and `pr=#N` if a crew member's branch got a PR.
 - A **blocked** report is a risky gap: add it to `state.md` under **Needs your call** (source `plan`, naming the crew member) and ask the user (one question at a time). Don't answer it for them. Once they answer, mark it `[x] … → <answer>` and resume or re-dispatch that crew member with the answer added to its assignment.
 - Check each report has its **Verify with** output. A report without it isn't done: send it back.
 - Start the next sequenced assignment only when the one before it has reported. In worktree mode, merge it into the mission branch first, so the next one starts from its work.

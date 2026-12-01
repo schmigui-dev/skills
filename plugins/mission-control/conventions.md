@@ -35,3 +35,7 @@ Only report checks actually run in this session after the latest change, with ve
 ## 5. Depth matches stakes
 
 Skip steps that the cost of being wrong doesn't justify, and say which ones were skipped.
+
+## 6. Crew table
+
+Each mission's `state.md` ends with a `## Crew` table, one row per crew member: `| crew | mode | where | branch | pr | status |`. mode is `subagent`, `worktree` or `desktop-session`; where is the worktree path or Desktop session id (`-` for a subagent); pr is `-` or `#N`; status is `planned`, `running`, `blocked`, `done`, `merged` or `failed`. Only change it with `scripts/crew.sh set <state.md> <crew-id> key=value…`, never by hand, so `/mission-control:board` can read it.
