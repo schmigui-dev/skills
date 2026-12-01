@@ -1,7 +1,6 @@
 ---
 name: board
-description: Kanban-style status board of every mission-control mission in this project, with its crew, PRs (state, CI, review) and Claude Desktop sessions. Read-only.
-disable-model-invocation: true
+description: Use when the user asks for the status of missions, crew, sessions or PRs ("what's in flight?", "show the board"). Kanban-style board of every mission-control mission in this project, with its crew, PRs (state, CI, review) and Claude Desktop sessions. Read-only.
 argument-hint: "[all]"
 ---
 

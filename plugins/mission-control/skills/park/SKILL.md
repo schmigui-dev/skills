@@ -1,7 +1,6 @@
 ---
 name: park
-description: Park an idea, question, or thought to revisit later without derailing current work.
-disable-model-invocation: true
+description: Use when the user says to park, shelve or save an idea or question for later ("park this", "later"). Parks it without derailing current work.
 argument-hint: "\"the idea/question/thought\""
 ---
 

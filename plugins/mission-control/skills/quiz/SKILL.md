@@ -1,7 +1,6 @@
 ---
 name: quiz
 description: Write a short report on a change, then quiz the user on how it works and why, one question at a time, graded honestly. Pass every question before you ship.
-disable-model-invocation: true
 argument-hint: "[scope] [n=5] [hard]"
 ---
 

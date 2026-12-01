@@ -1,7 +1,6 @@
 ---
 name: explore
 description: Turn a fuzzy idea into a clear direction before any brief or code. Use when the user has an idea, not a task, or isn't sure what to build or why. Explores, challenges, and ends with a direction playback. Never writes code or plans implementation.
-disable-model-invocation: true
 argument-hint: "[idea]"
 ---
 

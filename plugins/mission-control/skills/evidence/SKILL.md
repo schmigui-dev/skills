@@ -1,7 +1,6 @@
 ---
 name: evidence
 description: Show the proof behind the agent's work: the exact checks run and their real output first, then what each check proved and did not prove, and only then a one-line summary.
-disable-model-invocation: true
 argument-hint: "[what to show evidence for — defaults to the latest work]"
 ---
 

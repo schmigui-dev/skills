@@ -1,7 +1,6 @@
 ---
 name: parked
-description: List parked ideas and crew questions, and pick one to discuss.
-disable-model-invocation: true
+description: Use when the user asks what is parked or wants to revisit a parked idea or crew question. Lists them and picks one to discuss.
 argument-hint: "[oldest] [crew] [mission <id>]"
 ---
 

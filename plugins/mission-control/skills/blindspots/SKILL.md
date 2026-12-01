@@ -1,7 +1,6 @@
 ---
 name: blindspots
 description: Surface the unknown unknowns of a task or plan (security, deployment, data, failure modes, and more) as concrete questions for the user, plus the strongest counterargument, before the agent has to guess.
-disable-model-invocation: true
 argument-hint: "[task, plan, or file — defaults to the current task]"
 ---
 
