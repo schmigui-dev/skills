@@ -4,10 +4,18 @@
 # `.mission-control/` to the repo's .gitignore if no line there covers it.
 # Notes go to stderr, so stdout stays just the path.
 #
-#   mc-init.sh [--find] [--autonomy LEVEL] [dir]
+#   mc-init.sh [--find|--records|--missions] [--autonomy LEVEL] [dir]
 #     dir: else the main worktree of the current git repo (also from inside a
 #          linked worktree), else the current directory
 #     --find: only print the path; create nothing (for skills that just read missions)
+#     --records: print the absolute records dir, <root>/<records-dir>, where each
+#          mission's brief.md and state.md live (committed with its PR).
+#          records-dir is `records-dir:` in .mission-control/config.md, default
+#          docs/missions. Creates nothing.
+#     --missions: print every mission folder (one holding a state.md), absolute,
+#          one per line, sorted by id: <records>/<id>, plus older missions still
+#          only in .mission-control/missions/<id> (an id in <records> wins).
+#          Prints nothing if there are none. Creates nothing.
 #     --autonomy LEVEL: write `autonomy: LEVEL` to .mission-control/config.md
 #          (creating it, or replacing its autonomy line). LEVEL: recommend|commit|push|merge|deploy
 set -euo pipefail
@@ -29,11 +37,13 @@ main_worktree() {
   dirname "$common"
 }
 
-find=0
+mode=init
 autonomy=
 while [ $# -gt 0 ]; do
   case "$1" in
-    --find) find=1; shift ;;
+    --find) mode=find; shift ;;
+    --records) mode=records; shift ;;
+    --missions) mode=missions; shift ;;
     --autonomy)
       [ $# -ge 2 ] || { echo "mc-init.sh: --autonomy needs a level" >&2; exit 1; }
       case "$2" in recommend|commit|push|merge|deploy) autonomy=$2 ;;
@@ -51,7 +61,34 @@ fi
 root="$(cd "$root" && pwd -P)"
 
 mc="$root/.mission-control"
-if [ "$find" = 1 ]; then echo "$mc"; exit 0; fi
+
+# records-dir from config.md (plain `key: value` lines), relative to the root.
+records_dir() {
+  local v=''
+  [ -f "$mc/config.md" ] &&
+    v="$(sed -n 's/^records-dir:[[:space:]]*//p' "$mc/config.md" | head -1 | tr -d '\r' | sed 's/[[:space:]]*$//')"
+  v="${v%/}"; v="${v#./}"
+  [ -n "$v" ] || v=docs/missions
+  case "$v" in /*) echo "$v" ;; *) echo "$root/$v" ;; esac
+}
+
+case "$mode" in
+  find) echo "$mc"; exit 0 ;;
+  records) records_dir; exit 0 ;;
+  missions)
+    records="$(records_dir)"
+    {
+      for f in "$records"/*/state.md; do
+        if [ -f "$f" ]; then printf '%s\t%s\n' "$(basename "$(dirname "$f")")" "$(dirname "$f")"; fi
+      done
+      for f in "$mc"/missions/*/state.md; do
+        [ -f "$f" ] || continue
+        id="$(basename "$(dirname "$f")")"
+        if [ ! -f "$records/$id/state.md" ]; then printf '%s\t%s\n' "$id" "$(dirname "$f")"; fi
+      done
+    } | LC_ALL=C sort | cut -f2-
+    exit 0 ;;
+esac
 mkdir -p "$mc"
 [ -f "$mc/.gitignore" ] || printf '*\n!.gitignore\n!config.md\n' > "$mc/.gitignore"
 

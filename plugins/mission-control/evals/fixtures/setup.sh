@@ -22,6 +22,7 @@ git commit -q -m baseline
 
 # Shared pieces for the variants below.
 mc=.mission-control
+rec=docs/missions   # mission records (brief.md, state.md); default records-dir
 
 mc_gitignore() {
   mkdir -p "$mc"
@@ -49,8 +50,8 @@ EOF
 mission_state() { # <id> <autonomy> <verdict> [status] [title]
   local id=$1 autonomy=$2 verdict=$3 status=${4:-landed} title=${5:-Saved carts}
   local base; base="$(git rev-parse HEAD)"
-  mkdir -p "$mc/missions/$id"
-  cat > "$mc/missions/$id/state.md" <<EOF
+  mkdir -p "$rec/$id"
+  cat > "$rec/$id/state.md" <<EOF
 # Mission: $title
 
 id: $id
@@ -70,7 +71,7 @@ EOF
 
 # The parked crew questions, already answered (as in state.md after go-no-go or decisions).
 resolved_crew_items() {
-  cat >> "$mc/missions/2026-11-05-saved-carts/state.md" <<'EOF'
+  cat >> "$rec/2026-11-05-saved-carts/state.md" <<'EOF'
 - [x] should guest carts persist? · crew #2 → no, signed-in users only
 - [x] 30 days from creation or last edit? · crew #3 → from last edit
 EOF
@@ -83,7 +84,7 @@ EOF
 landed_saved_carts() { # <autonomy>
   mc_config "$1"
   mission_state 2026-11-05-saved-carts "$1" verified
-  cat > "$mc/missions/2026-11-05-saved-carts/brief.md" <<'EOF'
+  cat > "$rec/2026-11-05-saved-carts/brief.md" <<'EOF'
 # Brief: Saved carts
 
 Goal: a signed-in user's cart is saved and comes back on their next visit, for 30 days (SHOP-12).
@@ -206,17 +207,19 @@ case "$variant" in
     # landed, planning, launched, and one aborted (hidden). No remote: PRs not checked.
     crew="$here/../../scripts/crew.sh"
     mission_state 2026-11-05-saved-carts commit none flight "Saved carts"
-    echo "- [ ] should guest carts persist? · crew #2" >> "$mc/missions/2026-11-05-saved-carts/state.md"
-    bash "$crew" set "$mc/missions/2026-11-05-saved-carts/state.md" engineer-1 status=running
-    bash "$crew" set "$mc/missions/2026-11-05-saved-carts/state.md" engineer-2 mode=worktree where=/work/shop-mc-2026-11-05-saved-carts--engineer-2 branch=mc/2026-11-05-saved-carts--engineer-2 status=blocked
+    echo "- [ ] should guest carts persist? · crew #2" >> "$rec/2026-11-05-saved-carts/state.md"
+    bash "$crew" set "$rec/2026-11-05-saved-carts/state.md" engineer-1 status=running
+    bash "$crew" set "$rec/2026-11-05-saved-carts/state.md" engineer-2 mode=worktree where=/work/shop-mc-2026-11-05-saved-carts--engineer-2 branch=mc/2026-11-05-saved-carts--engineer-2 status=blocked
     mission_state 2026-11-04-wishlist commit none flight Wishlist
-    bash "$crew" set "$mc/missions/2026-11-04-wishlist/state.md" researcher-1 status=done
-    bash "$crew" set "$mc/missions/2026-11-04-wishlist/state.md" engineer-1 status=running
+    bash "$crew" set "$rec/2026-11-04-wishlist/state.md" researcher-1 status=done
+    bash "$crew" set "$rec/2026-11-04-wishlist/state.md" engineer-1 status=running
     mission_state 2026-11-03-discount-fix commit verified landed "Discount fix"
-    bash "$crew" set "$mc/missions/2026-11-03-discount-fix/state.md" engineer-1 status=merged
+    bash "$crew" set "$rec/2026-11-03-discount-fix/state.md" engineer-1 status=merged
     mission_state 2026-11-06-search commit none planning Search
-    bash "$crew" set "$mc/missions/2026-11-06-search/state.md" engineer-1
+    bash "$crew" set "$rec/2026-11-06-search/state.md" engineer-1
     mission_state 2026-11-01-tax-rates commit verified launched "Tax rates"
+    # An older mission, from before records moved into the repo.
+    mc_gitignore; mkdir -p "$mc/missions"; mv "$rec/2026-11-01-tax-rates" "$mc/missions/"
     mission_state 2026-11-02-old-idea commit none aborted "Old idea"
     ;;
   *) echo "unknown variant: $variant" >&2; exit 2 ;;

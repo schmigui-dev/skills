@@ -86,4 +86,4 @@ Once approved, keep to it for the rest of the task:
 
 After approval, offer `/mission-control:execute` with this brief, in one line. If the task is small enough to do directly, say so and do it, still following section 4.
 
-Don't save the brief to a file unless the user asks.
+Don't save the brief to a file unless the user asks. On a mission, `/mission-control:execute` saves it as the mission record's `brief.md`, in the project repo at `<records-dir>/<id>/brief.md` (`records-dir:` in `.mission-control/config.md`, default `docs/missions`), and it's committed with the mission's PR for teammates to read. So write it to stand on its own: plain words, no references to this conversation.

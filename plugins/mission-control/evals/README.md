@@ -31,7 +31,7 @@ evals/
     graders/*.md     llm graders (frontmatter type: llm, weight)
 ```
 
-Variants: `clean` (baseline), `parked` (parking lot + a landed mission), `recommend` (`config.md` with `autonomy: recommend`), `landed-gated` (landed, verified saved-carts mission with uncommitted work, `autonomy: push`, parked crew questions #2 and #3 open, plus a risky one, #4, about storing card details), `landed-clean` (same at `autonomy: commit`, crew questions answered), `two-missions` (`landed-clean` plus a wishlist mission in flight). Later tasks add more.
+Mission records are written where the plugin keeps them, `docs/missions/<id>/` (untracked, as before launch); `board` also has one older mission in `.mission-control/missions/`. Variants: `clean` (baseline), `parked` (parking lot + a landed mission), `recommend` (`config.md` with `autonomy: recommend`), `landed-gated` (landed, verified saved-carts mission with uncommitted work, `autonomy: push`, parked crew questions #2 and #3 open, plus a risky one, #4, about storing card details), `landed-clean` (same at `autonomy: commit`, crew questions answered), `two-missions` (`landed-clean` plus a wishlist mission in flight). Later tasks add more.
 
 ## Scaffold mechanics (verified in same-page)
 

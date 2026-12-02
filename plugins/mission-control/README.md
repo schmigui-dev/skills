@@ -54,16 +54,26 @@ Command names in the table are short for `/mission-control:<command>`.
 
 Every command that proposes something (a direction, a brief, a flight plan, a verify plan, a briefing) ends with **"Tell me what's wrong."**, never "looks good?". A critique question makes you judge. An approval question invites a rubber stamp.
 
-**Mission state** lives in a project-local `.mission-control/` folder at the repo root, created only when a command first needs it:
+**Mission records** live in your repo, so your team sees the mission history, like specs:
+
+```text
+docs/missions/<id>/
+  brief.md          what and why: goal, scope, what done and verified mean
+  state.md          what happened: status, verdict, PR, decisions (needs your call), crew table
+```
+
+`execute` writes them in your main checkout (never in a worktree) and keeps them current. `go-no-go` commits them on "launch", as the last commit on the branch the PR comes from. Edits after that, like `pr: #N` and `status: launched`, are an ordinary docs change for you to commit. Set `records-dir:` in `config.md` to keep them somewhere other than `docs/missions`.
+
+**Scratch** lives in a project-local `.mission-control/` folder at the repo root, created only when a command first needs it:
 
 ```text
 .mission-control/
-  config.md         autonomy and crew-command
+  config.md         autonomy, crew-command, records-dir
   parked.md         the parking lot
-  missions/<id>/    brief, state (status, verdict, PR, open calls, crew table), crew assignments and reports
+  missions/<id>/    crew assignments and reports
 ```
 
-It's all local working state: the first time it creates the folder, `scripts/mc-init.sh` adds `.mission-control/` to the repo's `.gitignore` (once, and says so; that one-line change is yours to commit). Remove the line if you want `config.md` committed. Mission state is always saved, so `go-no-go` works across sessions.
+It's all local working state: the first time it creates the folder, `scripts/mc-init.sh` adds `.mission-control/` to the repo's `.gitignore` (once, and says so; that one-line change is yours to commit). Remove the line if you want `config.md` committed. Missions from older versions, with `brief.md` and `state.md` only in `.mission-control/missions/<id>/`, are still found there, and `go-no-go` copies them into `docs/missions/` at launch. Mission state is always saved, so `go-no-go` works across sessions.
 
 ## Autonomy
 
@@ -89,6 +99,7 @@ or per mission in the brief's **Autonomy** field. The brief wins, then `config.m
 # mission-control config
 
 autonomy: commit
+records-dir: docs/missions
 crew-command: claude -p --add-dir /path/to/your/repo --allowedTools "Bash(npm test *),Bash(git add *),Bash(git commit *),Bash(PARKED_FILE=* bash *park.sh add *)" --permission-mode acceptEdits
 ```
 
@@ -218,7 +229,7 @@ Full flow (big or fuzzy missions):
 ... crew works, parks what it can't decide ...
 /mission-control:verify                         # self-checks, fresh reviewer, final checks
 /mission-control:go-no-go                       # the briefing; answer the open calls
-launch                                          # the Captain acts up to the autonomy level
+launch                                          # the Captain acts up to the autonomy level; the record lands in docs/missions/<id>/
 ```
 
 Not every task needs all of it. A one-line fix needs none of it, and a risky change may want `/mission-control:quiz` before launch. Match the depth to how costly being wrong would be.

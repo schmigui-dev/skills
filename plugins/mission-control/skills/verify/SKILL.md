@@ -24,7 +24,7 @@ Decide this first, in a moment, before doing anything else.
 
 Take the definition from, in order:
 1. The user's words in this message or $ARGUMENTS (every check the words name is a check you run and show; "run the tests and show me the output for an empty list" is two checks, not one).
-2. The brief's **Verified means** (in a mission: `<mc>/missions/<id>/brief.md`, step 2).
+2. The brief's **Verified means** (in a mission: `<mf>/brief.md`, step 2).
 3. The project's own checks (CLAUDE.md, `package.json` scripts, Makefile), marked `(my guess)`.
 
 **Gate checks vs. manual checks.** The brief's **Verified means** has two parts. **Gate checks** (runnable here: tests, lint, typecheck, build, scripted browser checks) are what you run, and the verdict is computed from them only. **Post-merge / manual checks** (need a real client, prod, a device, a human) are not run: list each under **Not checked** as `manual (post-merge): <check>`; they never lower the verdict. They go into the PR body as an unchecked checklist (go-no-go does that). An older brief without the split: classify each check yourself, `(my guess)`.
@@ -42,11 +42,11 @@ Quote the definition at the top of the evidence. If the words leave a property i
 - $ARGUMENTS or the conversation names the mission (by id or title); or
 - this session ran that mission with `/mission-control:execute`.
 
-Otherwise this is verification outside a mission, even when `.mission-control/` holds a mission that isn't launched: verify this session's work, and don't read or write any `state.md`. (If this session changed nothing and there is such a mission, ask whether to verify it, one question, and stop.)
+Otherwise this is verification outside a mission, even when the project holds a mission that isn't launched: verify this session's work, and don't read or write any `state.md`. (If this session changed nothing and there is such a mission, ask whether to verify it, one question, and stop.)
 
-To read a mission, get `<mc>`, the absolute `.mission-control/` path in the main repo (also from inside a worktree), from `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --find` (it creates nothing; if that folder doesn't exist, there's no mission); `<root>`, the main repo, is its parent directory. Never use `git rev-parse --show-toplevel` for this: inside a worktree it gives the worktree. The mission is `<mc>/missions/<id>/`. Read its `state.md` for `mode:`, `mission-branch:`, `base:` and `## Pre-existing changes`. Copy the hashes and paths once and use them literally.
+To read a mission, get `<mc>`, the absolute `.mission-control/` path in the main repo (also from inside a worktree), from `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --find` (it creates nothing); `<root>`, the main repo, is its parent directory. Never use `git rev-parse --show-toplevel` for this: inside a worktree it gives the worktree. The mission's folder `<mf>` is the line ending in `/<id>` that `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --missions` prints (creates nothing): `<root>/<records-dir>/<id>` (`records-dir:` in `config.md`, default `docs/missions`), or `<mc>/missions/<id>` for a mission from before records moved into the repo. Its `brief.md` and `state.md` stay in the main checkout, also in worktree mode. Read its `state.md` for `mode:`, `mission-branch:`, `base:` and `## Pre-existing changes`. Copy the hashes and paths once and use them literally.
 - **Worktree or mixed mode:** the combined result lives in the mission worktree `<wt>` = `"<parent of root>/<repo>-mc-<mission-id>"`, on `mc/<mission-id>` (in mixed mode, subagent work is committed there too). Run every check there, never in the user's checkout, and never with a bare `cd "<wt>"` (your session would stay there): `git -C "<wt>" …` for git, and a subshell `(cd "<wt>" && <check>)` for anything else. The diff is `git -C "<wt>" diff <base>` (committed and uncommitted mission work), plus the new files `git -C "<wt>" status --porcelain` lists, read whole. With `base: none` (an older state file), use `git -C "<root>" merge-base HEAD "mc/<mission-id>"` as the base.
-- **Subagent mode:** the work is in the user's tree. The diff is `git -C "<root>" diff <base>`, plus the new files `git -C "<root>" status --porcelain` lists. Files under `## Pre-existing changes` are the user's, not the mission's: leave them out, and name them in the evidence.
+- **Subagent mode:** the work is in the user's tree. The diff is `git -C "<root>" diff <base>`, plus the new files `git -C "<root>" status --porcelain --untracked-files=all` lists. Files under `## Pre-existing changes` are the user's, not the mission's: leave them out, and name them in the evidence. The mission's own record (`<mf>`) isn't work to verify: leave it out too.
 
 Outside a mission: the diff is this session's change (`git diff`, plus `git diff --cached`; without git, the changed files whole).
 
@@ -62,9 +62,9 @@ A change touching money, data, security, auth, public APIs or user-facing behavi
 
 ## 4. Layer 1: crew self-check (missions only)
 
-Collect each crew member's report: worktree mode, `<mc>/missions/<id>/reports/<crew-id>.md`; subagent mode, what the subagents returned in this session. For each **Verify with** claim, keep it only if the report pastes the output. A claim without pasted output ("tests pass", "verified manually") goes under **Not checked**, naming the crew member. Self-check results ran before the merge, so they never replace layer 3.
+Collect each crew member's report: worktree mode, `<mc>/missions/<id>/reports/<crew-id>.md` (scratch, always under `.mission-control/`); subagent mode, what the subagents returned in this session. For each **Verify with** claim, keep it only if the report pastes the output. A claim without pasted output ("tests pass", "verified manually") goes under **Not checked**, naming the crew member. Self-check results ran before the merge, so they never replace layer 3.
 
-The crew list is the mission's `## Crew` table (`bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" list "<mc>/missions/<id>/state.md"`). A crew member marked `done` whose report has no pasted **Verify with** output is set back with `crew.sh set "<state.md>" <crew-id> status=running` and named under **Not checked**; one whose own checks failed, `status=failed`. Change the table only through `crew.sh`.
+The crew list is the mission's `## Crew` table (`bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" list "<mf>/state.md"`). A crew member marked `done` whose report has no pasted **Verify with** output is set back with `crew.sh set "<state.md>" <crew-id> status=running` and named under **Not checked**; one whose own checks failed, `status=failed`. Change the table only through `crew.sh`.
 
 ## 5. Layer 2: the reviewer
 

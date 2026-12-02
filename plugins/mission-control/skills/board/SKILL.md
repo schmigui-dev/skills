@@ -12,11 +12,11 @@ Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: e
 
 ## 1. Gather
 
-1. `<mc>`: `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --find` (creates nothing). If that folder doesn't exist, reply `no missions` and stop.
-2. Missions and crew, as TSV:
+1. `<root>`: the parent directory of the path `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --find` prints (the main repo, also from inside a worktree; creates nothing).
+2. Missions and crew, as TSV. The script finds every mission (records in `<root>/<records-dir>/<id>/`, default `docs/missions`, and older ones still in `.mission-control/missions/<id>/`):
 
    ```bash
-   bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" missions "<mc>"
+   bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" missions "<root>"
    ```
 
    `mission <id> <status> <verdict> <open calls> <pr> <title>`, followed by its `crew <crew> <mode> <where> <branch> <pr> <status>` lines. `no missions` → reply `no missions` and stop. Read nothing else from the mission folders except `mission-branch:` from a `state.md` when you need it to match a PR.

@@ -12,7 +12,7 @@ Over a long session you make many small choices for the user. A summary that say
 
 ## 0. Find the current mission
 
-Get `<mc>`, the absolute `.mission-control/` path in the main repo (also from inside a worktree), from `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --find` (it creates nothing; if that folder doesn't exist, there's no mission). Never use `git rev-parse --show-toplevel` for this: inside a worktree it gives the worktree. Look for `"<mc>/missions/"*/state.md`. The current mission is the most recent one whose `status:` isn't `launched` or `aborted`. If more than one qualifies, ask which (one question, naming each by id and title) and stop. If there's none, skip the mission parts below.
+List the missions with `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --missions` (it works from inside a worktree and creates nothing): one mission folder per line, in the main repo `<root>`: `<root>/<records-dir>/<id>` (`records-dir:` in `.mission-control/config.md`, default `docs/missions`), or `<root>/.mission-control/missions/<id>` for a mission from before records moved into the repo. Nothing printed means no mission. Never glob for `state.md` or use `git rev-parse --show-toplevel` for this: inside a worktree it gives the worktree. Read each folder's `state.md`; the mission's files are in its folder, `<mf>`. The current mission is the most recent one whose `status:` isn't `launched` or `aborted`. If more than one qualifies, ask which (one question, naming each by id and title) and stop. If there's none, skip the mission parts below.
 
 In a mission, read its `state.md` (`mode`, `base`, the paths under `## Pre-existing changes`, and the open `- [ ]` items under `## Needs your call`) and `brief.md`, and list the crew's parked questions for it:
 
@@ -24,7 +24,7 @@ It prints one line per question, `- #N · <date> · [crew:<crew-id> · mission:<
 
 ## 1. Collect
 
-Go through the conversation, the diff (`git diff`, plus `git diff --staged` and new files when in a repo; in a mission, from its `base:` commit: `git -C "<parent of mc>" diff <base>` in subagent mode, leaving out the `## Pre-existing changes` files, or `git -C "<mission worktree>" diff <base>` in worktree or mixed mode), and any files you produced. Collect everything in these categories:
+Go through the conversation, the diff (`git diff`, plus `git diff --staged` and new files when in a repo; in a mission, from its `base:` commit: `git -C "<root>" diff <base>` in subagent mode, leaving out the `## Pre-existing changes` files and the mission's own record folder, or `git -C "<mission worktree>" diff <base>` in worktree or mixed mode), and any files you produced. Collect everything in these categories:
 
 - **Invented:** values, names, config, endpoints, limits, copy, or behavior you made up because nothing specified them. **These matter most.** Be honest about them.
 - **Defaults:** timeouts, sizes, sort orders, error handling, permissions, and anything else you picked a value for.

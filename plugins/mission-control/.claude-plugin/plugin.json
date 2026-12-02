@@ -1,6 +1,6 @@
 {
   "name": "mission-control",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Run agent work like a space mission. Brief and explore before, orchestrate a crew of agents, verify in layers, park questions instead of guessing, and make the go/no-go call before you ship.",
   "author": {
     "name": "Guillermo Schmithalter",
