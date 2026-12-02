@@ -38,6 +38,7 @@ Commands are namespaced as `/mission-control:<command>`. Not sure where to start
 | Pre-flight | `/blindspots [task]` | The deep sweep, for big or risky missions. Sweeps security, data, deploy, failure modes, cost, users, integrations, and more for gaps specific to your project. Returns them as questions for you, plus the strongest counterargument. |
 | Flight | `/execute [task]` *(also natural language)* | The Captain splits the work into crew assignments (who owns which files, what each brings back, how each checks its own work) and shows you the flight plan before touching any code. Runs edits in parallel only when they own different files, and the crew as subagents or as separate sessions in git worktrees. |
 | Landing | `/verify [what / how]` *(also natural language)* | Layered verification: each crew member's self-check, then a fresh reviewer who wrote none of the work, then the Captain's final checks: the brief's **gate checks**. The verdict comes from those only; post-merge/manual checks (a real client, prod, a human) are listed under "Not checked" and go into the PR as a checklist. Reports evidence with real output. |
+| Landing | `/verify deploy [#PR]` *(also "did the deploy go well?")* | After the merge: did the deploy ship, does the change work there (the brief's post-merge checks, run read-only against the deployed environment), and are there new errors in the logs since. Uses a short per-project recipe in `config.md` (how to see the deploy, the URL, which logs and error tools), drafted from the repo the first time and confirmed by you. Never writes to the deployed environment. A snapshot right after the deploy, not monitoring. `close` notes when it wasn't run. |
 | Landing | `/evidence` | Shows the exact checks run and their real output first, then what each check proved and **didn't** prove, a verdict, and only then a one-line summary. |
 | Go/no-go | `/decisions` | Lists every choice you never made: invented values, defaults, interpretations, scope cuts, assumptions, plus the questions the crew parked. Anything that needs your call comes first. |
 | Go/no-go | `/quiz [scope] [n=5] [hard]` | Writes a short report on the change, then quizzes you one question at a time and grades strictly. Ship only on a perfect score. |
@@ -74,7 +75,7 @@ docs/missions/<id>/
 
 ```text
 .mission-control/
-  config.md         autonomy, crew-command, records-dir
+  config.md         autonomy, crew-command, records-dir, and the ## Deploy recipe
   parked.md         the parking lot
   missions/<id>/    crew assignments and reports
   tasks/<branch>.md one note per /start task: what, branch, worktree, session
