@@ -323,10 +323,13 @@ test_fleet_worktrees() {
   git config branch.done.remote origin && git config branch.done.merge refs/heads/done
   local out; out="$(bash "$FLEET" worktrees "$root" main)" || fail "exit $?" || return 1
   [ "$(echo "$out" | wc -l | tr -d ' ')" = 4 ] || fail "lines: $out" || return 1
-  echo "$out" | grep -qx "$(printf 'worktree\t%s\tmain\t3\t0\tnone\t0\tmain' "$root")" || fail "main row: $out" || return 1
-  echo "$out" | grep -qx "$(printf 'worktree\t%s\tdone\t0\t0\tgone\t0\t-' "$root/wt-done")" || fail "done row: $out" || return 1
-  echo "$out" | grep -qx "$(printf 'worktree\t%s\tbusy\t1\t1\tnone\t0\t-' "$root/wt-busy")" || fail "busy row: $out" || return 1
-  echo "$out" | grep -qx "$(printf 'worktree\t%s\t(detached)\t0\t0\tnone\t0\t-' "$root/wt-det")" || fail "detached row: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\tmain\t3\t0\tnone\t0\tmain\t1' "$root")" || fail "main row: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\tdone\t0\t0\tgone\t0\t-\t1' "$root/wt-done")" || fail "done row: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\tbusy\t1\t1\tnone\t0\t-\t2' "$root/wt-busy")" || fail "busy row: $out" || return 1
+  git update-ref refs/remotes/origin/main main
+  out="$(bash "$FLEET" worktrees "$root" main)"
+  echo "$out" | grep -q "$(printf '%s/wt-busy\tbusy\t1\t1\tnone\t0\t-\t1' "$root")" || fail "unpushed after remote ref: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\t(detached)\t0\t0\tnone\t0\t-\t0' "$root/wt-det")" || fail "detached row: $out" || return 1
 }
 
 test_fleet_base() {
