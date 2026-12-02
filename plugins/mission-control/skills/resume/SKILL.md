@@ -41,7 +41,8 @@ Merge by branch (a task note and its worktree are one candidate; a mission and i
 Read only what exists; skip the rest silently.
 
 **A mission** (`<mf>` its record folder, `<mc>` = `<root>/.mission-control`):
-- `brief.md`: goal, **Done means**, **Verified means**.
+- `brief.md`: goal, **Deliverable**, **Done means**, **Verified means**.
+- `findings.md`, for a findings mission: its answer and unknowns so far.
 - `state.md`: status, verdict, `pr:`, open `## Needs your call` items, the `## Crew` table.
 - Crew reports: the newest few `<mc>/missions/<id>/reports/*.md`, their summary and blockers.
 - Commits: `git -C "<root>" log --oneline <base>..<mission-branch>` (`base:` from `state.md`), or the crew branches' (`mc/<id>--*`).

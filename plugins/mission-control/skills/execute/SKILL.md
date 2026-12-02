@@ -42,6 +42,7 @@ The first command prints only the path on stdout. A note on stderr (`added .miss
 A new mission's id is `YYYY-MM-DD-<short-slug>` from the brief's title (today's date). Its folder is `<mf>` = `"<records>/<id>"`: create it with `mkdir -p`. Write mission files with Bash heredocs (`cat > "<records>/<id>/state.md" <<'EOF'`). Keep the Write and Edit tools for project code, so "no code touched before the plan is answered" is easy to check.
 
 - `brief.md`: the brief as confirmed (or the task as stated, with "no brief was made").
+- **A findings mission** (the brief's **Deliverable** is `findings`, conventions section 10): add `deliverable: findings` to `state.md` right after `autonomy:`, and `outcome: none` after `pr:`. Plan only researcher assignments, read-only, as subagents (`mode: subagents`, `mission-branch: none`); each brings back claims with sources (file:line, URL, or a command and its output) and what it couldn't establish. When they've reported, write `<mf>/findings.md` from the reports in the section 10 format (with a Bash heredoc, like the other record files), then land as below.
 - `state.md`, in this format. Example of a mission in flight:
 
 ```markdown

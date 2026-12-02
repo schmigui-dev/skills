@@ -75,6 +75,8 @@ Give it only:
 - **the diff** from step 2 (paste it, or name the exact command and directory to get it);
 - this task: "Find bugs, missed requirements, and contradictions with the brief (including anything it rules out of scope). For each finding give file:line, what's wrong, and how you know. Re-open every line you cite. Say 'no findings' if there are none. Don't edit anything."
 
+**A findings mission** (`deliverable: findings`, conventions section 10): instead of the diff, give it `<mf>/findings.md` and this task: "For every claim, re-open its source and say whether it says what's claimed (file:line, URL, or re-run the command if it's read-only). Flag claims with no source, questions from the brief left unanswered and not listed as unknown, and conclusions the findings don't support. Don't edit anything." Its result is the gate check: verified when every claim holds and every question is answered or listed as unknown. Claims it couldn't re-open (a page that needs a login, a paid source) are **not checked**, with why.
+
 Don't give it the builders' reasoning: no crew reports, no plan rationale, no summary of why the code is right, no conversation history. It judges the change cold.
 
 **Wait for its result before reporting.** If the host runs subagents in the background, wait for the completion notice; don't end your turn or write the report while the reviewer is still running. You may run read-only checks meanwhile, but the report comes once, complete, after the reviewer has answered and any fixes have been re-checked. A report that says "reviewer still running" is not done.

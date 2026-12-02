@@ -20,6 +20,8 @@ Work out what kind of input you got:
 - **A ticket link or id**: read it through whatever connector you have for that tool (an MCP server, or a CLI such as `gh`). Acceptance criteria go into **Done means** and the checks, the description into **Goal / why**, and unanswered comments into the questions.
 - **A local file path**: read the file directly and treat it as the ticket.
 - **A ticket you can't reach** (no connector, or it fails): ask the user to paste the ticket text, then continue.
+- **A research question** from `/mission-control:explore` ("research it?"): the question is the Goal, **Deliverable** is `findings`.
+- **Findings** from an earlier findings mission (its `findings.md`, usually after the outcome **adopt**): its Answer, Options and Recommendation feed Goal / why and Constraints, its Unknowns become questions, and **Deliverable** is `code`.
 - **Plain words**: the task as the user stated it.
 
 Read whatever other context is cheap and relevant (the conversation, the files the task touches, CLAUDE.md, the project's test/lint/typecheck scripts) so you don't ask what you could look up. Draft every field you can fill honestly; mark inferences `(my guess)`.
@@ -38,6 +40,7 @@ Sweep the lenses in `${CLAUDE_SKILL_DIR}/../blindspots/SKILL.md` (section 2) aga
 **Constraints:** <stack, conventions, deadlines, things that must not change>
 **Autonomy:** <recommend|commit|push|merge|deploy, or "blank (config/default)">
 **Tracker:** <what to read/write where, in the user's words, or "blank (no tracker)">
+**Deliverable:** <code (a PR) | findings (a document, no code)>
 **Out of scope:** <what not to touch or build>
 **Done means:** <concrete, observable end state>
 **Verified means:**
@@ -59,6 +62,7 @@ Rules:
 - **All open questions go in that one numbered list.** No question elsewhere in the reply, no example answers. The user can answer some and skip the rest. A skipped question that's not risky: decide it, mark `(my guess)`, move on. A skipped risky one stays in **Questions** (never guessed).
 - **What I care about** and **My hypothesis** are optional: offered once (the "Optional:" line), only on the first playback, never required, never re-asked, never a "needs your call" item, never a gate. If the user already gave them, put them in verbatim and drop the Optional line. If not given, omit the two lines.
 - **Verified means** always has both parts. A check that needs something this session can't run (a real Claude Code client, a device, prod, a human eye) is a post-merge/manual check, not a gate check. A field left empty is written `none`.
+- **Deliverable** is `code` unless the task is to find something out (research, discovery, "is X possible", "compare A and B", "why does Y happen") rather than change something: then `findings` `(my guess)`. For `findings`, **Done means** lists the questions to answer, and **Verified means** gate checks are: every claim cites a source a fresh reviewer re-opened, and every question is answered or listed as unknown (conventions section 10). Skip the blind-spot sweep for code risks; keep the ones about the research itself (sources that may be stale, access to data).
 - **Autonomy** and **Tracker** always show as lines, filled only with what the user said. Precedence for autonomy: this field, then `autonomy:` in `.mission-control/config.md`, then `commit`. **Tracker** is the only permission to write to a tracker.
 - If the user said "just guess the rest", guess every non-risky field `(my guess)`; risky gaps still stay as questions.
 
