@@ -44,6 +44,7 @@ Commands are namespaced as `/mission-control:<command>`.
 | Go/no-go | `/go-no-go [launch]` *(also "go-no-go", "launch it")* | The launch briefing: verdict, what needs your call, what changed, how it's split into commits, the version bump and changelog entry, a recommendation, and what the Captain will do on "launch" at the current autonomy level. |
 | Any | `/park "note"` | Parks an idea or question without derailing the work. Replies `parked #N` and carries on. |
 | Any | `/parked [oldest] [crew] [mission <id>]` | Lists what's parked, yours and the crew's, and picks one to discuss. |
+| Any | `/start "task" [branch]` *(also "start X in a worktree")* | The quick way into one self-contained task: fetches, cuts a branch from the up-to-date default branch into its own worktree (`../<repo>-<branch>`), leaves a task note the Captain shows, runs the project's install, and lists gitignored config (`.env`, `.dev.vars`) it didn't copy, asking first since they may hold secrets. Never touches your checkout. Big or risky work: `/brief` instead. |
 | Any | `/captain [status \| cleanup]` *(also "you're the captain")* | Makes this session the Captain of the whole project for the rest of the session, not just one mission. Opens with a fleet report (missions, Claude Desktop sessions, PRs with CI and review, worktrees), a proposed order of next moves, and cleanup candidates. Then hands new work out by size (here, its own worktree session, or a mission), checks for file overlap first, and on `cleanup` removes finished worktrees and their local branches only after you pick them from the list. Never merges, pushes or force-deletes. |
 | Any | `/board [all]` | Read-only kanban of every mission in the project: blocked (needs your call), in flight, PR open, landed, planning, launched. One line per mission and per crew member, with PR state, CI and review from `gh`, and Claude Desktop session state when available. |
 
@@ -72,6 +73,7 @@ docs/missions/<id>/
   config.md         autonomy, crew-command, records-dir
   parked.md         the parking lot
   missions/<id>/    crew assignments and reports
+  tasks/<branch>.md one note per /start task: what, branch, worktree, session
 ```
 
 It's all local working state: the first time it creates the folder, `scripts/mc-init.sh` adds `.mission-control/` to the repo's `.gitignore` (once, and says so; that one-line change is yours to commit). Remove the line if you want `config.md` committed. Missions from older versions, with `brief.md` and `state.md` only in `.mission-control/missions/<id>/`, are still found there, and `go-no-go` copies them into `docs/missions/` at launch. Mission state is always saved, so `go-no-go` works across sessions.
