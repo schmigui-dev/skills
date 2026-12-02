@@ -170,4 +170,4 @@ As reports come back:
 3. Run `/mission-control:verify` on this mission's combined result (in worktree or mixed mode, the mission worktree). It records the verdict in `state.md`.
 4. Hand off: tell the user to run `/mission-control:go-no-go` or say "go-no-go" (don't invoke it on your own initiative), which briefs them and does what the autonomy level allows on "launch".
 
-If the user aborts: set `status: aborted`, leave any worktrees in place and list them.
+If the user aborts: hand over to `/mission-control:abort` (it records the reason, keeps a recovery point and removes the worktrees on the user's yes). Without it: set `status: aborted`, leave any worktrees in place and list them.

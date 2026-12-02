@@ -25,7 +25,7 @@ You are the **Captain** of this project for the rest of the session, not just fo
 
 1. `<root>`: the parent of the path `bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --find` prints (the main checkout, also from a worktree). Its `.mission-control/` may not exist yet: that's fine, there are just no missions.
 2. **Missions and crew**: `bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" missions "<root>"` (format as in `/mission-control:board`). Skip if `.mission-control/` doesn't exist and `mc-init.sh --missions` prints nothing.
-3. **Worktrees**: `bash "${CLAUDE_SKILL_DIR}/../../scripts/fleet.sh" worktrees "<root>"`, one TSV line each: `worktree <path> <branch> <dirty> <ahead> <upstream> <age-days> <main>`. `dirty` is the count of changed files, `ahead` the commits not in the base (`fleet.sh base "<root>"`), `upstream` is `none`, `ok` or `gone`.
+3. **Worktrees**: `bash "${CLAUDE_SKILL_DIR}/../../scripts/fleet.sh" worktrees "<root>"`, one TSV line each: `worktree <path> <branch> <dirty> <ahead> <upstream> <age-days> <main> <unpushed>`. `dirty` is the count of changed files, `ahead` the commits not in the base (`fleet.sh base "<root>"`), `upstream` is `none`, `ok` or `gone`, `unpushed` the commits on no remote branch.
 4. **PRs**, only if `gh auth status` succeeds and the repo has a GitHub remote: `gh pr list --state all --limit 100 --json number,title,headRefName,state,isDraft,reviewDecision,statusCheckRollup,mergedAt,updatedAt`. CI and review as in `/mission-control:board`. Match a worktree to its PR by branch. No `gh`: skip and say `PRs: not checked (<reason>)`.
 5. **Sessions**, only if a session-listing tool is available (e.g. `list_sessions` from the `ccd_session_mgmt` tools, possibly deferred: load it first). Call it with `{"linked": true}`, and once without it if that's allowed, to find other sessions on this project. Match a session to a worktree by its folder, and to a crew row by its id. No such tool: skip silently.
 6. **Task notes**: `<root>/.mission-control/tasks/*.md`, written by `/mission-control:start` (`# Task:` title, `branch:`, `worktree:`, `session:`). Use the title to name the worktree in the report (`feat/login-copy "fix login copy"`). A note whose worktree is gone is stale: list it under cleanup.
@@ -38,7 +38,7 @@ For each worktree other than the main checkout, first match wins:
 | Class | When |
 |---|---|
 | **in use** | a session that isn't done or archived works in it, or it's a mission or crew worktree of a mission not `launched` or `aborted` |
-| **unsaved work** | `dirty` > 0 |
+| **unsaved work** | `dirty` > 0, or `unpushed` > 0 unless its PR is merged and `HEAD` is the PR's head commit (a squash-merged branch whose remote is gone) |
 | **done** | its PR is `merged` or `closed`, or `upstream` is `gone`, or `ahead` is 0 (nothing of its own) |
 | **open work** | its PR is open or draft, or `ahead` > 0 with no PR |
 
@@ -79,6 +79,8 @@ Parked: 4 (1 crew) · PRs: checked · Sessions: 5 linked
 Later `status` calls in the same session: gather again and show only what changed since the last report (new, moved, gone), plus the proposed order if it changed.
 
 ## 4. Cleanup (`cleanup`, or the user says yes to cleaning up)
+
+One finished task or mission: `/mission-control:close` does the same for it alone, and `/mission-control:abort` drops one that won't ship. This section is the batch version for **done** worktrees.
 
 1. Refresh first: `git -C "<root>" fetch --prune origin` (if there's a remote), then gather and classify again.
 2. **Show the list before touching anything**: each candidate with its path, branch, why it's done (PR merged/closed, upstream gone, 0 ahead), and what will happen. Also list, separately, what you're **not** removing and why (in use, unsaved work, detached with commits). Ask once: which to remove (all, some, none).

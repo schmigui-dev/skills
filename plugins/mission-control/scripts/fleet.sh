@@ -3,7 +3,7 @@
 #
 #   fleet.sh worktrees <project root> [base]
 #       One tab-separated line per worktree:
-#         worktree <path> <branch> <dirty> <ahead> <upstream> <age-days> <main>
+#         worktree <path> <branch> <dirty> <ahead> <upstream> <age-days> <main> <unpushed>
 #       path      absolute worktree path
 #       branch    short branch name, or `(detached)`
 #       dirty     number of changed or untracked files (0 = clean)
@@ -11,6 +11,10 @@
 #       upstream  `none` (no upstream set), `ok`, or `gone` (its remote branch was deleted)
 #       age-days  days since its last commit
 #       main      `main` for the main checkout, `-` for the others
+#       unpushed  commits on HEAD that are on no remote-tracking branch (0 = all
+#                 pushed somewhere; a squash-merged branch whose remote was
+#                 deleted counts its commits here: compare HEAD with the PR's
+#                 head commit instead)
 #       base defaults to origin/HEAD, else origin/main, else main, else master.
 #       Read-only: changes nothing.
 #   fleet.sh base <project root>
@@ -36,7 +40,7 @@ base_of() {
 
 cmd_worktrees() {
   [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: worktrees <project root> [base]"
-  local root=$1 base=${2:-} now path branch dirty ahead upstream age ts first=1 kind line
+  local root=$1 base=${2:-} now path branch dirty ahead upstream age ts first=1 kind line unpushed
   [ -d "$root" ] || die "no such directory: $root"
   git -C "$root" rev-parse --git-dir >/dev/null 2>&1 || die "not a git repo: $root"
   [ -n "$base" ] || base=$(base_of "$root")
@@ -44,7 +48,7 @@ cmd_worktrees() {
   emit() {
     [ -n "$path" ] || return 0
     if [ ! -d "$path" ]; then
-      printf 'worktree\t%s\t%s\tmissing\t-\t-\t-\t-\n' "$path" "${branch:-(detached)}"
+      printf 'worktree\t%s\t%s\tmissing\t-\t-\t-\t-\t-\n' "$path" "${branch:-(detached)}"
     else
       dirty=$(git -C "$path" status --porcelain --untracked-files=all 2>/dev/null | wc -l | tr -d ' ')
       ahead=$(git -C "$path" rev-list --count "$base..HEAD" 2>/dev/null || echo '?')
@@ -55,7 +59,8 @@ cmd_worktrees() {
       fi
       ts=$(git -C "$path" log -1 --format=%ct 2>/dev/null || echo "$now")
       age=$(( (now - ts) / 86400 ))
-      printf 'worktree\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$path" "${branch:-(detached)}" "$dirty" "$ahead" "$upstream" "$age" "$kind"
+      unpushed=$(git -C "$path" rev-list --count HEAD --not --remotes 2>/dev/null || echo '?')
+      printf 'worktree\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$path" "${branch:-(detached)}" "$dirty" "$ahead" "$upstream" "$age" "$kind" "$unpushed"
     fi
   }
   path=''; branch=''

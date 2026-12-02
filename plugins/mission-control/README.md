@@ -45,6 +45,8 @@ Commands are namespaced as `/mission-control:<command>`.
 | Any | `/park "note"` | Parks an idea or question without derailing the work. Replies `parked #N` and carries on. |
 | Any | `/parked [oldest] [crew] [mission <id>]` | Lists what's parked, yours and the crew's, and picks one to discuss. |
 | Any | `/start "task" [branch]` *(also "start X in a worktree")* | The quick way into one self-contained task: fetches, cuts a branch from the up-to-date default branch into its own worktree (`../<repo>-<branch>`), leaves a task note the Captain shows, runs the project's install, and lists gitignored config (`.env`, `.dev.vars`) it didn't copy, asking first since they may hold secrets. Never touches your checkout. Big or risky work: `/brief` instead. |
+| Any | `/close [branch \| mission]` *(also "we're done, close it")* | Closes a finished task or mission. Checks nothing is left behind: uncommitted files, unpushed commits, no PR, PR still open or closed unmerged, mission not launched. All clear: removes the worktree, local branch and task note. Anything left: warns with what fixes it and changes nothing. Never discards work. |
+| Any | `/abort "reason" [branch \| mission]` *(also "drop this")* | Abandons a task or mission on purpose. Shows what would be lost, and on your yes stashes uncommitted files, records the branch tip, removes the worktree and branch, and logs the reason in `.mission-control/aborted.md` (and the mission's `state.md`) with how to recover. Offers to close the PR with the reason, to delete the remote branch (only on a plain yes), to park it instead if it's "later", and to save a real lesson to memory. |
 | Any | `/captain [status \| cleanup]` *(also "you're the captain")* | Makes this session the Captain of the whole project for the rest of the session, not just one mission. Opens with a fleet report (missions, Claude Desktop sessions, PRs with CI and review, worktrees), a proposed order of next moves, and cleanup candidates. Then hands new work out by size (here, its own worktree session, or a mission), checks for file overlap first, and on `cleanup` removes finished worktrees and their local branches only after you pick them from the list. Never merges, pushes or force-deletes. |
 | Any | `/board [all]` | Read-only kanban of every mission in the project: blocked (needs your call), in flight, PR open, landed, planning, launched. One line per mission and per crew member, with PR state, CI and review from `gh`, and Claude Desktop session state when available. |
 
@@ -74,6 +76,7 @@ docs/missions/<id>/
   parked.md         the parking lot
   missions/<id>/    crew assignments and reports
   tasks/<branch>.md one note per /start task: what, branch, worktree, session
+  aborted.md        one line per /abort: date, branch, reason, how to recover
 ```
 
 It's all local working state: the first time it creates the folder, `scripts/mc-init.sh` adds `.mission-control/` to the repo's `.gitignore` (once, and says so; that one-line change is yours to commit). Remove the line if you want `config.md` committed. Missions from older versions, with `brief.md` and `state.md` only in `.mission-control/missions/<id>/`, are still found there, and `go-no-go` copies them into `docs/missions/` at launch. Mission state is always saved, so `go-no-go` works across sessions.
