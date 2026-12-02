@@ -24,7 +24,7 @@ Commands are namespaced as `/mission-control:<command>`.
 | Role | Who | Does |
 | --- | --- | --- |
 | **Flight Director** | you | briefs, makes the calls, gives go/no-go, owns the outcome |
-| **Captain** | the main agent session | plans the flight, assigns the crew, merges, runs the final verify, briefs you |
+| **Captain** | the main agent session | plans the flight, assigns the crew, merges, runs the final verify, briefs you. With `/captain` it keeps that role for the whole project: every mission, session, PR and worktree |
 | **Crew** | worker agents | do one assignment each and check their own work. Roles: *researcher*, *engineer*, *reviewer*, *comms* (changelog), or others the Captain names |
 
 ## Phases and commands
@@ -44,6 +44,7 @@ Commands are namespaced as `/mission-control:<command>`.
 | Go/no-go | `/go-no-go [launch]` *(also "go-no-go", "launch it")* | The launch briefing: verdict, what needs your call, what changed, how it's split into commits, the version bump and changelog entry, a recommendation, and what the Captain will do on "launch" at the current autonomy level. |
 | Any | `/park "note"` | Parks an idea or question without derailing the work. Replies `parked #N` and carries on. |
 | Any | `/parked [oldest] [crew] [mission <id>]` | Lists what's parked, yours and the crew's, and picks one to discuss. |
+| Any | `/captain [status \| cleanup]` *(also "you're the captain")* | Makes this session the Captain of the whole project for the rest of the session, not just one mission. Opens with a fleet report (missions, Claude Desktop sessions, PRs with CI and review, worktrees), a proposed order of next moves, and cleanup candidates. Then hands new work out by size (here, its own worktree session, or a mission), checks for file overlap first, and on `cleanup` removes finished worktrees and their local branches only after you pick them from the list. Never merges, pushes or force-deletes. |
 | Any | `/board [all]` | Read-only kanban of every mission in the project: blocked (needs your call), in flight, PR open, landed, planning, launched. One line per mission and per crew member, with PR state, CI and review from `gh`, and Claude Desktop session state when available. |
 
 Command names in the table are short for `/mission-control:<command>`.
@@ -134,6 +135,8 @@ Each mission's `state.md` ends with a `## Crew` table that the Captain keeps cur
 `execute` adds a row per assignment (`planned`), and moves it to `running`, `blocked`, `done`, `merged` or `failed` as the crew works. `verify` sends back a `done` row without pasted self-check output. `go-no-go` records the mission's PR (`pr: #N`) and marks the crew `merged` on launch. `desktop-session` is for a crew member you or the Captain started as a separate Claude Desktop session: it's recorded, but `execute` doesn't start Desktop sessions itself yet.
 
 `/mission-control:board` reads all of it and adds live PR state (`gh`) and, in Claude Desktop, linked session state. It changes nothing.
+
+Want one session to run the whole project? Start it with `/mission-control:captain`: the same data as the board, plus worktrees and the next moves in order, and it stays in that role for the session.
 
 Not yet: a live board (an Artifact that updates itself), and one board across projects (e.g. through the corteza backend `parking-lot` uses).
 

@@ -9,10 +9,10 @@ A space mission. Flavor in headings, never cute filler.
 | Role | Who | Does |
 |---|---|---|
 | Flight Director | the human | briefs, makes the calls, gives go/no-go, owns the outcome |
-| Captain | the root orchestrator (the main agent session, one per project) | plans the flight, assigns the crew, merges, runs final verify, briefs the Flight Director |
+| Captain | the root orchestrator (the main agent session, one per project) | plans the flight, assigns the crew, merges, runs final verify, briefs the Flight Director. `captain` makes the role session-wide: every mission, session, PR and worktree in the project |
 | Crew | worker agents | do one assignment each and self-verify. Roles: researcher, engineer, reviewer, comms (changelog). The Captain may name others. |
 
-Phases: pre-flight (`explore`, `brief`, `blindspots`), flight (`execute`), landing (`verify`, `evidence`), go/no-go (`decisions`, `quiz`, `go-no-go`). `park` and `parked` work throughout.
+Phases: pre-flight (`explore`, `brief`, `blindspots`), flight (`execute`), landing (`verify`, `evidence`), go/no-go (`decisions`, `quiz`, `go-no-go`). `park`, `parked`, `board` and `captain` work throughout.
 
 ## 1. Playback
 

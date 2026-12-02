@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tests for mc-init.sh, park.sh and crew.sh. Plain bash 3.2.
+# Tests for mc-init.sh, park.sh, crew.sh and fleet.sh. Plain bash 3.2.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INIT="$HERE/mc-init.sh"
 PARK="$HERE/park.sh"
 CREW="$HERE/crew.sh"
+FLEET="$HERE/fleet.sh"
 today="$(date +%F)"
 fails=0
 
@@ -305,6 +306,34 @@ test_init_missions_records_and_legacy() {
   rm -rf docs .mission-control
   [ -z "$(bash "$INIT" --missions)" ] || fail "not empty" || return 1
   [ ! -e .mission-control ] || fail "--missions created .mission-control" || return 1
+}
+
+fleet_repo() {
+  git init -q -b main . && git config user.email t@t && git config user.name t \
+    && git commit -q --allow-empty -m base || return 1
+}
+
+test_fleet_worktrees() {
+  fleet_repo || return 1
+  local root; root="$(pwd -P)"
+  git worktree add -q -b done "$root/wt-done" main || return 1
+  git worktree add -q -b busy "$root/wt-busy" main || return 1
+  git -C wt-busy commit -q --allow-empty -m mine && touch wt-busy/new.txt
+  git worktree add -q --detach "$root/wt-det" main || return 1
+  git config branch.done.remote origin && git config branch.done.merge refs/heads/done
+  local out; out="$(bash "$FLEET" worktrees "$root" main)" || fail "exit $?" || return 1
+  [ "$(echo "$out" | wc -l | tr -d ' ')" = 4 ] || fail "lines: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\tmain\t3\t0\tnone\t0\tmain' "$root")" || fail "main row: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\tdone\t0\t0\tgone\t0\t-' "$root/wt-done")" || fail "done row: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\tbusy\t1\t1\tnone\t0\t-' "$root/wt-busy")" || fail "busy row: $out" || return 1
+  echo "$out" | grep -qx "$(printf 'worktree\t%s\t(detached)\t0\t0\tnone\t0\t-' "$root/wt-det")" || fail "detached row: $out" || return 1
+}
+
+test_fleet_base() {
+  fleet_repo || return 1
+  [ "$(bash "$FLEET" base "$PWD")" = main ] || fail "base: $(bash "$FLEET" base "$PWD")" || return 1
+  local rc=0; bash "$FLEET" worktrees /nonexistent >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 1 ] || fail "bad root exit $rc" || return 1
 }
 
 for CURRENT in $(declare -F | awk '{print $3}' | grep '^test_'); do
