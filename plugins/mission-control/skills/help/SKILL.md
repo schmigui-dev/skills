@@ -48,6 +48,7 @@ Also: /mission-control:<alt> if <when>; /mission-control:<alt2> if <when>
 | drop work that won't ship, and record why | `abort "reason"` | `close` refuses to lose work |
 | keep an idea or question for later | `park "note"` | |
 | look at what's parked | `parked` | |
+| get back to work they lost track of ("where was I?"), by a keyword or description, no id | `resume [words]` | `board` lists everything but doesn't rebuild one |
 | see every mission, crew and PR at a glance | `board` | |
 | run several things at once from one session (manager) | `captain` | |
 
@@ -62,7 +63,7 @@ Where they are can override the question: a current mission with open calls → 
 **During** execute (crew) · park / parked (questions for later)
 **After**  verify (does it work) · evidence (what's proven) · decisions (what was decided for you) · quiz (do you understand it)
 **Ship**   go-no-go (go or no-go) · close (done, clean up) · abort (drop it)
-**Always** board (status) · captain (manager session) · help
+**Always** board (status) · resume (where was I) · captain (manager session) · help
 
 ◀ you are here: <stage, from section 1> → next: /mission-control:<command> — <why>
 ```

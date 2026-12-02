@@ -55,7 +55,7 @@ session: <session id if known, else ->
 
 Say which applies, in one line:
 
-- **This session is the Captain** (`/mission-control:captain` is active): don't work here. In Claude Desktop, start a new session in `<wt>` with a short brief (the task, what done means, the project's checks) and put its id in the task note's `session:` line; elsewhere, print `cd "<wt>" && claude`.
+- **This session is the Captain** (`/mission-control:captain` is active): don't work here. In Claude Desktop, start a new session in `<wt>` with a short brief (the task, what done means, the project's checks, and the two rules of section 7, in a sentence) and put its id in the task note's `session:` line; elsewhere, print `cd "<wt>" && claude`.
 - **Otherwise**: if the host can move this session into an existing folder or worktree, offer it; else work here on `<wt>` with absolute paths (never edit files in `<root>`), or the user opens a new session there with `cd "<wt>" && claude`.
 
 ## 6. Report
@@ -68,4 +68,13 @@ Started **<branch>** · `<wt>`
 - working: here / new session <id> / `cd "<wt>" && claude`
 ```
 
-When the work is done, the project's normal flow takes over (commit, PR). `/mission-control:captain cleanup` removes the worktree once its PR is merged.
+When the work is done, the project's normal flow takes over (commit, PR). `/mission-control:close` removes the worktree once its PR is merged (`/mission-control:captain cleanup` for several at once).
+
+## 7. While working (whoever does the task)
+
+Two quiet hints, so the user knows the way up exists. Each at most once, one line, never blocking, never repeated:
+
+- **It grew.** When the task turns out bigger or riskier than a quick task (it touches auth, permissions, payments, data or migrations, a public API, a deploy, or it splits into several independent parts), say it in one line when you notice, and keep going unless the user stops you: `Heads-up: this now touches <what>. To stop and plan it: /mission-control:brief`.
+- **It assumed.** At the end, if you made choices the user didn't ask for (invented values, defaults, cases left out), one line: `I assumed <N> things: /mission-control:decisions`. Nothing assumed: say nothing.
+
+In the user's language. No other mission-control suggestions during the task.
