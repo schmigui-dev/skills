@@ -15,7 +15,7 @@ You are the **Captain** of this project for the rest of the session, not just fo
 - **Stay in the main checkout.** Don't switch branches here, don't edit project code here. The only files you write here are mission records (through `execute`) and nothing else.
 - **Hand work out**, by size:
   - a question, a read, a status check: do it here (or in a read-only subagent for wide searches);
-  - one self-contained change (a fix, a small feature): its own session in its own worktree (in Claude Desktop, the session-starting tool with a worktree, one session per task); elsewhere, print the command for the user to start it;
+  - one self-contained change (a fix, a small feature): `/mission-control:start` creates its branch, worktree and task note; then a new session works there (in Claude Desktop, start it in that worktree, one session per task); elsewhere, print `cd "<worktree>" && claude` for the user;
   - anything big, risky, or split across several agents: a mission, `/mission-control:brief` then `/mission-control:execute` (the user starts `brief`; you may offer it).
 - **No two writers on the same files.** Before dispatching, check what's in flight (missions' crew, open sessions, open PRs) for overlap. Overlap: sequence it, and say so.
 - **Never merge PRs, push to the user's branch, force-push, rewrite history or delete remote branches.** `go-no-go` keeps its gates and starts only on the user's ask. Autonomy (`.mission-control/config.md`) applies to everything you start.
@@ -28,7 +28,8 @@ You are the **Captain** of this project for the rest of the session, not just fo
 3. **Worktrees**: `bash "${CLAUDE_SKILL_DIR}/../../scripts/fleet.sh" worktrees "<root>"`, one TSV line each: `worktree <path> <branch> <dirty> <ahead> <upstream> <age-days> <main>`. `dirty` is the count of changed files, `ahead` the commits not in the base (`fleet.sh base "<root>"`), `upstream` is `none`, `ok` or `gone`.
 4. **PRs**, only if `gh auth status` succeeds and the repo has a GitHub remote: `gh pr list --state all --limit 100 --json number,title,headRefName,state,isDraft,reviewDecision,statusCheckRollup,mergedAt,updatedAt`. CI and review as in `/mission-control:board`. Match a worktree to its PR by branch. No `gh`: skip and say `PRs: not checked (<reason>)`.
 5. **Sessions**, only if a session-listing tool is available (e.g. `list_sessions` from the `ccd_session_mgmt` tools, possibly deferred: load it first). Call it with `{"linked": true}`, and once without it if that's allowed, to find other sessions on this project. Match a session to a worktree by its folder, and to a crew row by its id. No such tool: skip silently.
-6. **Parked**: count open items in `<root>/.mission-control/parked.md` (lines `- #N`), and how many are crew questions (`[crew:`). Missing file: 0.
+6. **Task notes**: `<root>/.mission-control/tasks/*.md`, written by `/mission-control:start` (`# Task:` title, `branch:`, `worktree:`, `session:`). Use the title to name the worktree in the report (`feat/login-copy "fix login copy"`). A note whose worktree is gone is stale: list it under cleanup.
+7. **Parked**: count open items in `<root>/.mission-control/parked.md` (lines `- #N`), and how many are crew questions (`[crew:`). Missing file: 0.
 
 ## 2. Classify worktrees
 
@@ -85,6 +86,7 @@ Later `status` calls in the same session: gather again and show only what change
    - Re-check it's clean (`git -C "<path>" status --porcelain` prints nothing). Not clean now: skip it and say so.
    - If the host has its own worktree cleanup tool for worktrees it created (e.g. Claude Desktop's), you may use it for those; otherwise `git -C "<root>" worktree remove "<path>"`. **Never `--force`.**
    - Its local branch: `git -C "<root>" branch -d "<branch>"`. If git refuses because it was squash-merged (not merged by ancestry) and its PR is `merged`, list it and ask before `git branch -D`. Never delete a remote branch.
+   - Its task note in `.mission-control/tasks/`, if any: delete it (it's scratch).
    - A Claude Desktop session tied to it that's done: offer to archive it, only on the user's yes.
 4. `git -C "<root>" worktree prune`, then report what was removed, with the commands' real output, and what stayed.
 
@@ -92,6 +94,6 @@ Deleting is the user's call every time: a yes covers only the list it answered.
 
 ## 5. New work
 
-When the user gives a task, pick the lane (section 0), check overlap, and say in one line where it goes and why. For a new session: write a short, complete brief (goal, files or area, what done means, the project's checks), start it in its own worktree, and add it to the next report. For a mission: offer `/mission-control:brief`. When a mission's crew member runs as a Desktop session, record it with `crew.sh set <state.md> <crew> mode=desktop-session where=<session id> branch=<branch> status=running`.
+When the user gives a task, pick the lane (section 0), check overlap, and say in one line where it goes and why. For a new session: run `/mission-control:start` for the task, then write a short, complete brief (goal, files or area, what done means, the project's checks), start the session in that worktree, put its id in the task note, and add it to the next report. For a mission: offer `/mission-control:brief`. When a mission's crew member runs as a Desktop session, record it with `crew.sh set <state.md> <crew> mode=desktop-session where=<session id> branch=<branch> status=running`.
 
 When a session you started reports back, check its diff or PR before telling the user it's done (evidence over claims), then update the proposed order.

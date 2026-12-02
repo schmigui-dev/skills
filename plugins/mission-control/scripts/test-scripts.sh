@@ -336,6 +336,22 @@ test_fleet_base() {
   [ "$rc" = 1 ] || fail "bad root exit $rc" || return 1
 }
 
+test_fleet_new() {
+  mkdir repo && cd repo && fleet_repo || return 1
+  local parent; parent="$(cd .. && pwd -P)"
+  local out; out="$(bash "$FLEET" new "$PWD" feat/x 2>/dev/null)" || fail "exit $?" || return 1
+  [ "$out" = "$parent/repo-feat-x" ] || fail "path '$out'" || return 1
+  [ "$(git -C "$out" rev-parse --abbrev-ref HEAD)" = feat/x ] || fail "branch" || return 1
+  [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || fail "checkout switched" || return 1
+  local rc=0; bash "$FLEET" new "$PWD" feat/x >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 1 ] || fail "existing branch exit $rc" || return 1
+  git update-ref refs/remotes/origin/taken HEAD
+  rc=0; bash "$FLEET" new "$PWD" taken >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 1 ] && ! git rev-parse -q --verify refs/heads/taken >/dev/null || fail "remote branch not refused" || return 1
+  rc=0; bash "$FLEET" new "$PWD" 'bad..name' >/dev/null 2>&1 || rc=$?
+  [ "$rc" = 1 ] || fail "bad name exit $rc" || return 1
+}
+
 for CURRENT in $(declare -F | awk '{print $3}' | grep '^test_'); do
   tmp="$(mktemp -d)"
   if ( cd "$tmp" && unset PARKED_FILE && "$CURRENT" ); then echo "ok $CURRENT"; else
