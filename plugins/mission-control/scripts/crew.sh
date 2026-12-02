@@ -7,8 +7,9 @@
 #       New rows default to mode=subagent, status=planned, the rest `-`.
 #   crew.sh list <state.md>
 #       Print each row as tab-separated: crew mode where branch pr status
-#   crew.sh missions <.mission-control dir>
-#       For every mission: one line
+#   crew.sh missions <project root>
+#       For every mission `mc-init.sh --missions <project root>` lists (records
+#       dir first, older .mission-control/missions/ ones too): one line
 #         mission <id> <status> <verdict> <open calls> <pr> <title>
 #       then its crew rows, each as
 #         crew <crew> <mode> <where> <branch> <pr> <status>
@@ -106,10 +107,15 @@ cmd_list() {
 }
 
 cmd_missions() {
-  [ $# -eq 1 ] || die "usage: missions <.mission-control dir>"
-  local mc=$1 f any=0 id status verdict open pr title
-  for f in "$mc"/missions/*/state.md; do
-    [ -f "$f" ] || continue
+  [ $# -eq 1 ] || die "usage: missions <project root>"
+  local root=$1 dir f any=0 id status verdict open pr title dirs
+  [ -d "$root" ] || die "no such directory: $root"
+  # The .mission-control dir itself (what older skills passed) means its parent.
+  [ "$(basename "$root")" = .mission-control ] && root=$(dirname "$root")
+  dirs=$(bash "$(dirname "$0")/mc-init.sh" --missions "$root") || die "mc-init.sh --missions failed"
+  while IFS= read -r dir; do
+    [ -n "$dir" ] || continue
+    f="$dir/state.md"
     any=1
     field() { sed -n "s/^$1:[ ]*//p" "$f" | head -1; }
     id=$(field id); status=$(field status); verdict=$(field verdict); pr=$(field pr)
@@ -118,7 +124,9 @@ cmd_missions() {
     open=$(awk '/^## /{inc=($0=="## Needs your call");next} inc && /^- \[ \]/{n++} END{print n+0}' "$f")
     printf 'mission\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${status:--}" "${verdict:--}" "$open" "${pr:-none}" "${title:--}"
     rows "$f" | sed 's/^/crew\t/'
-  done
+  done <<EOF
+$dirs
+EOF
   [ "$any" = 1 ] || echo "no missions"
 }
 

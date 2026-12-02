@@ -16,6 +16,7 @@ Shell variables don't survive between commands: compute these once and use the a
 - Assignment: `"<root>/.mission-control/missions/<mission-id>/assignments/<crew-id>.md"`.
 - Report: `"<root>/.mission-control/missions/<mission-id>/reports/<crew-id>.md"`.
 - Log: `"<root>/.mission-control/missions/<mission-id>/reports/<crew-id>.log"`.
+- Mission record: `brief.md` and `state.md` in `<mf>` (`<records>/<mission-id>`, from `mc-init.sh --missions`), in the main checkout. They stay there during flight: never copy them into the mission or crew worktrees or commit them on a mission or crew branch. `/mission-control:go-no-go` puts them in the launch at the end (conventions section 9).
 
 ## Set up
 
@@ -25,7 +26,7 @@ Shell variables don't survive between commands: compute these once and use the a
    git -C "<root>" worktree add -b "mc/<mission-id>" "<parent>/<repo>-mc-<mission-id>" HEAD
    ```
 
-   Set `mission-branch: mc/<mission-id>` and `mode: worktrees` (or `mixed`) in `state.md`.
+   Set `mission-branch: mc/<mission-id>` and `mode: worktrees` (or `mixed`) in `<mf>/state.md`.
 
 2. **Crew worktree**, created when that crew member launches (not earlier), from the mission branch as it is then, so a sequenced assignment starts from the merged work before it:
 

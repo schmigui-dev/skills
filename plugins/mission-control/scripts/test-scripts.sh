@@ -261,12 +261,50 @@ test_crew_rejects_bad_values() {
 }
 
 test_crew_missions_summary() {
-  state_fixture; bash "$CREW" set mc/missions/m1/state.md e1 status=running pr=7
-  local out; out="$(bash "$CREW" missions mc)"
+  state_fixture; mkdir -p docs/missions .mission-control/missions
+  mv mc/missions/m1 docs/missions/m1
+  bash "$CREW" set docs/missions/m1/state.md e1 status=running pr=7
+  local out; out="$(bash "$CREW" missions .)"
   local want; want="$(printf 'mission\tm1\tflight\tnone\t1\tnone\tSaved carts\ncrew\te1\tsubagent\t-\t-\t#7\trunning')"
   [ "$out" = "$want" ] || fail "got '$out'" || return 1
-  rm -rf mc/missions; mkdir -p mc
-  [ "$(bash "$CREW" missions mc)" = "no missions" ] || fail "empty" || return 1
+  [ "$(bash "$CREW" missions .mission-control)" = "$want" ] || fail "with the .mission-control dir" || return 1
+  rm -rf docs/missions
+  [ "$(bash "$CREW" missions .)" = "no missions" ] || fail "empty" || return 1
+}
+
+test_init_records_default() {
+  git init -q . || return 1
+  local out; out="$(bash "$INIT" --records)"
+  [ "$out" = "$(pwd -P)/docs/missions" ] || fail "printed '$out'" || return 1
+  [ ! -e .mission-control ] && [ ! -e docs ] || fail "--records created something" || return 1
+}
+
+test_init_records_from_config() {
+  git init -q . || return 1
+  mkdir .mission-control
+  printf '# mission-control config\n\nautonomy: push\nrecords-dir: ./notes/missions/  \r\n' > .mission-control/config.md
+  local out; out="$(bash "$INIT" --records)"
+  [ "$out" = "$(pwd -P)/notes/missions" ] || fail "printed '$out'" || return 1
+}
+
+test_init_records_from_worktree() {
+  git init -q main || return 1
+  git -C main -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m base || return 1
+  git -C main worktree add -q -b mc/m "$PWD/main-mc-m" || return 1
+  local out; out="$(cd main-mc-m && bash "$INIT" --records)"
+  [ "$out" = "$(cd main && pwd -P)/docs/missions" ] || fail "printed '$out'" || return 1
+}
+
+test_init_missions_records_and_legacy() {
+  git init -q . || return 1
+  mkdir -p docs/missions/b docs/missions/no-state .mission-control/missions/a .mission-control/missions/b
+  for d in docs/missions/b .mission-control/missions/a .mission-control/missions/b; do echo "id: x" > "$d/state.md"; done
+  local root; root="$(pwd -P)"
+  local out; out="$(bash "$INIT" --missions)"
+  [ "$out" = "$(printf '%s\n%s' "$root/.mission-control/missions/a" "$root/docs/missions/b")" ] || fail "got '$out'" || return 1
+  rm -rf docs .mission-control
+  [ -z "$(bash "$INIT" --missions)" ] || fail "not empty" || return 1
+  [ ! -e .mission-control ] || fail "--missions created .mission-control" || return 1
 }
 
 for CURRENT in $(declare -F | awk '{print $3}' | grep '^test_'); do

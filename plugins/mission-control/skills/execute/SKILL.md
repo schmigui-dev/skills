@@ -22,22 +22,24 @@ If neither $ARGUMENTS nor the conversation holds a task, ask `what's the mission
 
 Don't open with a list of questions. A risky gap the request leaves open (convention 3) is not guessed: list it in the plan under **Needs your call**, as a statement of what's undecided, and name the assignments it affects. Smaller gaps: decide, mark `(my guess)`, and move on.
 
-**Autonomy.** Effective level: the brief's **Autonomy**, else `autonomy:` in `.mission-control/config.md`, else `commit`. Read `config.md` if it exists (plain `key: value` lines; unknown keys ignored). It also gives `crew-command` (unset if missing). `config.md` is the per-repo setting (`bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --autonomy <level>` writes it). If the level is `commit` and the user's branch is the repo's default branch, say in the plan's header line: "on the default branch: recommend `autonomy: push` (PR from `mc/<id>`), not a merge into local <default>".
+**Autonomy.** Effective level: the brief's **Autonomy**, else `autonomy:` in `.mission-control/config.md`, else `commit`. Read `config.md` if it exists (plain `key: value` lines; unknown keys ignored). It also gives `crew-command` (unset if missing) and `records-dir` (where mission records go, default `docs/missions`; `mc-init.sh --records` resolves it for you). `config.md` is the per-repo setting (`bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --autonomy <level>` writes it). If the level is `commit` and the user's branch is the repo's default branch, say in the plan's header line: "on the default branch: recommend `autonomy: push` (PR from `mc/<id>`), not a merge into local <default>".
 
-**Mission files.** Find the mission folder with the plugin script. It prints the absolute `.mission-control/` path, in the main repo (also when run from inside a worktree), else the current directory, creating it if missing:
+**Mission files.** A mission's record (`brief.md` and `state.md`) lives in the project repo, in `<records>/<id>/`, and is committed with the mission's PR; scratch (assignments, reports, the parking lot, `config.md`) lives in the gitignored `.mission-control/`. Find both with the plugin script. It works in the main repo, also when run from inside a worktree:
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh"
+bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh"             # the .mission-control/ path, created if missing
+bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --records   # <records>: <root>/<records-dir>, default docs/missions
+bash "${CLAUDE_SKILL_DIR}/../../scripts/mc-init.sh" --missions  # every mission folder, one per line
 ```
 
-The path is the only line on stdout. A note on stderr (`added .mission-control/ to <repo>/.gitignore`) means the script just ignored the folder in the repo's `.gitignore`: tell the user in one line (that `.gitignore` change is theirs to commit, not mission work). Shell variables don't survive between commands, so copy the printed absolute path and use it literally from then on (below, `<mc>`). `<root>`, the main repo, is the parent directory of `<mc>`. Never locate `.mission-control/` with `git rev-parse --show-toplevel`: inside a worktree that's the worktree, not the main repo.
+The first command prints only the path on stdout. A note on stderr (`added .mission-control/ to <repo>/.gitignore`) means the script just ignored the folder in the repo's `.gitignore`: tell the user in one line (that `.gitignore` change is theirs to commit, not mission work). Shell variables don't survive between commands, so copy the printed absolute paths and use them literally from then on (below, `<mc>` and `<records>`). `<root>`, the main repo, is the parent directory of `<mc>`. Never locate them with `git rev-parse --show-toplevel`: inside a worktree that's the worktree, not the main repo. A mission's folder, `<mf>`, is the line `--missions` prints for it: `<records>/<id>`, or for a mission from before records moved into the repo, `<mc>/missions/<id>` (keep using it there; go-no-go copies it into `<records>` at launch). Write the record only there, in the main checkout, never in a mission or crew worktree.
 
-**Current mission first.** Check `"<mc>/missions/"*/state.md` for a current mission (`status:` not `launched` or `aborted`).
+**Current mission first.** Check each `<mf>/state.md` that `--missions` lists for a current mission (`status:` not `launched` or `aborted`).
 - **Iterating on it** (the user comes from `/mission-control:go-no-go` with iterate or re-run, or says they're continuing it): reuse it. Keep its id, folder, `base:`, `## Pre-existing changes` and every `## Needs your call` item. Update `brief.md` if the brief changed, set `status: planning` and `verdict: none` (the work is about to change), and plan the new flight. A worktree mission keeps its mission branch and worktree.
 - **Clearly new work:** a new mission, below.
 - **Unclear** whether the request continues the current mission or is new work: ask that one question and stop.
 
-A new mission's id is `YYYY-MM-DD-<short-slug>` from the brief's title (today's date). Create `"<mc>/missions/<id>"` with `mkdir -p`. Write mission files with Bash heredocs (`cat > "<mc>/missions/<id>/state.md" <<'EOF'`). Keep the Write and Edit tools for project code, so "no code touched before the plan is answered" is easy to check.
+A new mission's id is `YYYY-MM-DD-<short-slug>` from the brief's title (today's date). Its folder is `<mf>` = `"<records>/<id>"`: create it with `mkdir -p`. Write mission files with Bash heredocs (`cat > "<records>/<id>/state.md" <<'EOF'`). Keep the Write and Edit tools for project code, so "no code touched before the plan is answered" is easy to check.
 
 - `brief.md`: the brief as confirmed (or the task as stated, with "no brief was made").
 - `state.md`, in this format. Example of a mission in flight:
@@ -74,7 +76,7 @@ Field values: `status` is `planning`, `flight`, `landed`, `launched` or `aborted
 `## Crew` is the last section: one row per crew member. **Only change it with the crew script**, never with a heredoc (it adds the section if missing and keeps every other line):
 
 ```bash
-bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" set "<mc>/missions/<id>/state.md" <crew-id> [mode=…] [where=…] [branch=…] [pr=…] [status=…]
+bash "${CLAUDE_SKILL_DIR}/../../scripts/crew.sh" set "<mf>/state.md" <crew-id> [mode=…] [where=…] [branch=…] [pr=…] [status=…]
 ```
 
 `mode`: `subagent`, `worktree`, or `desktop-session` (you started it as a separate Claude Desktop session, e.g. with `start_session`). `where`: the absolute crew worktree path, or the Desktop session id (`local_…`); `-` for a subagent. `branch`: its branch, else `-`. `pr`: `#N` once a push opens one, else `-`. `status`: `planned` → `running` → `blocked` or `done` → `merged` (its work is in the mission's combined result), or `failed`. When you rewrite `state.md` whole with a heredoc, copy the `## Crew` section unchanged.
@@ -115,7 +117,7 @@ Mission: <id> · autonomy: <level> (<where it came from>) · mode: <subagents | 
 ### Skipped   (steps skipped because the stakes don't justify them, if any)
 ```
 
-In every mode, check `git -C "<root>" status --porcelain`. Files it lists are pre-existing changes, not the mission's: name them in the plan. **On a reused mission** (`base:` already set), the pre-existing changes are only the paths in its recorded `## Pre-existing changes`; any other changed path is the mission's own earlier work, so don't list it, raise it or ask to commit or stash it. Then:
+In every mode, check `git -C "<root>" status --porcelain --untracked-files=all`. Files it lists are pre-existing changes, not the mission's: name them in the plan. Leave out the mission's own record, `<records>/<id>/`. **On a reused mission** (`base:` already set), the pre-existing changes are only the paths in its recorded `## Pre-existing changes`; any other changed path is the mission's own earlier work, so don't list it, raise it or ask to commit or stash it. Then:
 - **Worktree or mixed mode:** the mission branch is cut from HEAD, so they aren't included. Say so under **Needs your call** (commit or stash first, or go without those changes).
 - **Subagent mode:** the crew works in the same tree. If an assignment owns a file that's already changed, the mission's edits can't be told apart from the user's: say so under **Needs your call** (commit or stash it first). Other pre-existing changes are only listed.
 
@@ -146,7 +148,7 @@ The assignment format is the same in both modes, so a subagent assignment can be
 
 ## 4. During flight
 
-After the plan is answered: set `status: flight`; if `base:` is `none`, set it to the full hash `git -C "<root>" rev-parse HEAD` prints, and `## Pre-existing changes` to the paths `git -C "<root>" status --porcelain` prints now (or `none`). Then create any tickets and hand out assignments in the planned order. When a crew member launches, set its row to `status=running` with its `where` and `branch` (worktree: the crew worktree path and branch; Desktop session: the session id and its branch once known).
+After the plan is answered: set `status: flight`; if `base:` is `none`, set it to the full hash `git -C "<root>" rev-parse HEAD` prints, and `## Pre-existing changes` to the paths `git -C "<root>" status --porcelain --untracked-files=all` prints now, leaving out `<records>/<id>/` (or `none`). Then create any tickets and hand out assignments in the planned order. When a crew member launches, set its row to `status=running` with its `where` and `branch` (worktree: the crew worktree path and branch; Desktop session: the session id and its branch once known).
 
 Fill the standing orders' park command with absolute paths at assignment time:
 - main repo: `<root>`;
