@@ -33,7 +33,7 @@ Commands are namespaced as `/mission-control:<command>`. Not sure where to start
 
 | Phase | Command | Does |
 | --- | --- | --- |
-| Pre-flight | `/explore [idea]` | For big or fuzzy ideas. Turns a fuzzy idea into a direction: what to build, why, and what not to build. Gets you describing first, challenges you with at least one strong alternative (including "don't build it"), and never writes code. Ends by offering `brief`. |
+| Pre-flight | `/explore [idea]` | For big or fuzzy ideas. When it hits a fact nobody knows, offers to research it (a findings mission) instead of guessing. Turns a fuzzy idea into a direction: what to build, why, and what not to build. Gets you describing first, challenges you with at least one strong alternative (including "don't build it"), and never writes code. Ends by offering `brief`. |
 | Pre-flight | `/brief "task" \| <ticket>` *(also "make a brief")* | **The fast lane.** One playback: the draft brief (scope, done, **Verified means** split into gate checks and post-merge/manual checks, optional **Autonomy** and **Tracker**), the risky blind spots, and every open question in one numbered batch. Answer some, skip the rest. "What I care about" and "My hypothesis" are optional. Takes an `explore` direction (without re-asking it) or a ticket link. |
 | Pre-flight | `/blindspots [task]` | The deep sweep, for big or risky missions. Sweeps security, data, deploy, failure modes, cost, users, integrations, and more for gaps specific to your project. Returns them as questions for you, plus the strongest counterargument. |
 | Flight | `/execute [task]` *(also natural language)* | The Captain splits the work into crew assignments (who owns which files, what each brings back, how each checks its own work) and shows you the flight plan before touching any code. Runs edits in parallel only when they own different files, and the crew as subagents or as separate sessions in git worktrees. |
@@ -124,6 +124,15 @@ If any gate fails, the Captain makes no commits and no merge, whatever the level
 **Your local default branch is never touched below `deploy`.** At `push` and `merge` the Captain pushes `mc/<mission-id>` as-is and opens the PR from it (manual checks from the brief go into the PR body as an unchecked checklist). At `commit` on the default branch it leaves the work on `mc/<mission-id>` and recommends `push`.
 
 **Never inferred**, at any level: force-push, history rewrites, deleting remote branches, and a production deploy without a documented deploy command. Those need an explicit instruction from you in the session.
+
+## Findings missions
+
+Not every mission ships code. Research, product discovery, a feasibility check, comparing options: the brief's **Deliverable** is `findings` instead of `code` (the brief proposes it when the task is to find something out).
+
+- `explore` asks "what do I want?", a conversation with you. A findings mission asks "what is true?": researcher crew dig through docs, the code, data and other products, and every claim carries a source.
+- The result is `findings.md` in the mission record (`docs/missions/<id>/`): question, answer, findings with sources, unknowns, options, recommendation.
+- `verify` sends a fresh reviewer to re-open every source. `go-no-go` asks **adopt, park, discard, or dig deeper?**: adopt → a `brief` to build it, from the findings; park → a parking-lot note pointing at them; discard → the reason goes on record, so the dead end isn't walked again. The record is committed like any mission's.
+- They feed each other: when `explore` hits a fact nobody knows, it offers to research it instead of guessing, and its direction can list **To research**; findings come back as the starting point for `explore` or `brief`. A parked note that needs facts can become research too.
 
 ## Crew table and board
 

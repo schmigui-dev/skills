@@ -33,7 +33,8 @@ Also: /mission-control:<alt> if <when>; /mission-control:<alt2> if <when>
 
 | They want to… | Use | Not this, because |
 |---|---|---|
-| figure out what to build, or whether to (idea is fuzzy) | `explore` | `brief` assumes you know what you want |
+| figure out what to build, or whether to (idea is fuzzy), brainstorm, drop an idea | `explore` | `brief` assumes you know what you want |
+| find out what's true: research, product discovery, feasibility, compare options | `brief` with deliverable findings, then `execute` (researchers, sources checked, outcome adopt / park / discard at `go-no-go`) | `explore` is a conversation about what you want, not a search for facts |
 | do a task they can describe, with some risk or several parts | `brief`, then `execute` | `start` skips the brief and the checks |
 | start from a spec or prompt they already have (a file, pasted text, or a ticket) | `brief <path \| "text" \| link>`, which reads it as the ticket and checks it (Done means, risky gaps, questions); a small, obvious fix → `start "…"` | `start` takes text only and doesn't read files; `explore` is for when it's still an idea |
 | do one small, clear task now | `start "task"` | a mission is overkill |

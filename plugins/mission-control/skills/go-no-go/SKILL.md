@@ -100,6 +100,25 @@ Keep the briefing terse: one line per item, no prose paragraphs. After the first
 
 **"launch" given up front** (in $ARGUMENTS or with the request, before the user has seen this briefing): still show the briefing in full, then act as in step 6 ("Launch"), whose gate check comes first: with an open item, nothing is committed or merged.
 
+## 4b. A findings mission
+
+When `state.md` says `deliverable: findings` (conventions section 10), the decision is what to do with what was found, not whether code ships. Same gates, same record commit; these parts change:
+
+- **Gather:** no diff and no version or changelog. Read `<mf>/findings.md`. The verdict is verify's check of its sources.
+- **Briefing:** keep `## Evidence` and `## Decisions`; replace `## What changed` and `## Version and changelog` with:
+
+  ```markdown
+  ## Findings
+  **Answer:** <from findings.md>
+  **Unknowns:** <count, and the one that matters most>
+  **Recommendation:** <adopt | park | discard>, because <reason> (from findings.md, or yours, marked (my guess) if you differ)
+  ```
+
+  `## Commits` is only the record: `brief.md`, `state.md` and `findings.md`. `## Recommendation` is the outcome above. End with `Adopt, park, discard, or dig deeper? Tell me what's wrong.`
+- **On the answer** (the gates in section 5 still apply first; "launch anyway" overrides only the verdict):
+  - **adopt / park / discard:** set `outcome:` in `state.md` (and for **discard**, add `reason: <the user's words or the findings' reason>` after it), then launch as in section 6, step R included: the record goes up like any mission's, at the autonomy level. Then: **adopt** → offer `/mission-control:brief <path to findings.md>` (Deliverable `code`); **park** → `bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" add` with `<title>: <answer>. Findings: <records-dir>/<id>/findings.md`; **discard** → nothing more, the reason is on record.
+  - **dig deeper:** as **iterate**, with the questions to dig into as new researcher assignments.
+
 ## 5. Captain autonomy
 
 **Inside the mission, at any level:** the Captain and crew may create the mission branch, crew branches and worktrees, and commit on them. That's internal working state. Autonomy controls only what reaches **the user's branch** and **the remote**.
@@ -131,7 +150,7 @@ Keep the briefing terse: one line per item, no prose paragraphs. After the first
 
    **R. The mission record** (conventions section 9) is the last launch commit, at every level from `commit` up: right after the mission's own commits in step 1 or 2, before any push, on the same branch.
    - First, a mission still in `<mc>/missions/<id>` (from before records moved into the repo) is copied to `<records>/<id>/` (`mkdir -p`, then `cp` its `brief.md` and `state.md`); use the copy from then on. In `state.md`, set `status: launched`, and every `done` crew row to `status=merged` (`crew.sh set`): their work is in the launch.
-   - **Mission commits made in the main checkout** (subagent mode, on the user's branch or on `mc/<mission-id>`; worktree or mixed mode at `commit` on a non-default branch, after the merge): `git -C "<root>" add "<records>/<id>/brief.md" "<records>/<id>/state.md"`, then `git -C "<root>" commit` (e.g. `docs(missions): record <id>`, in the repo's message style). The live record is now that tracked file.
+   - **Mission commits made in the main checkout** (subagent mode, on the user's branch or on `mc/<mission-id>`; worktree or mixed mode at `commit` on a non-default branch, after the merge): `git -C "<root>" add "<records>/<id>/brief.md" "<records>/<id>/state.md"` (plus `findings.md` for a findings mission), then `git -C "<root>" commit` (e.g. `docs(missions): record <id>`, in the repo's message style). The live record is now that tracked file.
    - **Mission commits left on `mc/<mission-id>` in the mission worktree** (worktree or mixed mode at `push` and above, or at `commit` on the default branch): `mkdir -p "<wt>/<records-dir>/<id>"`, copy both files there, then `git -C "<wt>" add` them and `git -C "<wt>" commit`. From then on the worktree copy is the live record. When you're done editing it (after `pr: #N`, step 2), copy it to `<mc>/missions/<id>/` and remove `<records>/<id>/` from the main checkout: left there untracked, it would make the later merge or pull of `mc/<mission-id>` into the main checkout fail (git won't overwrite untracked files). `mc-init.sh --missions` lists the mission from `.mission-control/` until the merged record arrives.
    - If a later push, PR or merge step fails, set `status: landed` back in the live record, commit that the same way, and say so.
 1. **At `commit`:** make the commits shown under **Commits**.

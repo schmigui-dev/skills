@@ -59,3 +59,33 @@ A mission's record is two files in the project repo: `brief.md` (what and why: g
   - When they stay on `mc/<id>` in the mission worktree (worktree or mixed mode at `push` and above, or at `commit` on the default branch), the record is copied into the worktree and committed on `mc/<id>`; once it's final, the main checkout's untracked copy moves to `.mission-control/missions/<id>/`. Left in place, it would make the later merge or pull of `mc/<id>` fail, since git won't overwrite untracked files; from `.mission-control/` it's still listed until the merged record arrives.
   - The record is never in a worktree before launch, so crew merges into `mc/<id>` never touch it.
 - **After launch:** a note added once the PR is merged (e.g. a close-out) is an ordinary docs change in the project.
+
+## 10. Findings missions
+
+A mission delivers **code** (a PR; the default) or **findings** (a document: research, product discovery, a feasibility check; no code). The brief's **Deliverable** says which, and `state.md` records it as `deliverable: code | findings` (right after `autonomy:`; missing means `code`).
+
+- `explore` answers "what do I want?" (a conversation with the user). A findings mission answers "what is true?" (facts from outside the conversation: docs, the codebase, data, other products), delegated, sourced and recorded. They feed each other: `explore` sends a factual unknown to research instead of guessing, and findings come back as input to `explore` or `brief`.
+- **Crew:** researchers only, read-only, as subagents (`mode: subagents`, `mission-branch: none`). No code changes; a throwaway spike is a separate `/mission-control:start` task.
+- **The deliverable:** `findings.md` in the mission's record folder, next to `brief.md` and `state.md`, written by the Captain from the crew's reports:
+
+  ```markdown
+  # Findings: <title>
+
+  **Question(s):** <from the brief's Done means>
+  **Answer:** <a few lines, plain words>
+
+  ## Findings
+  - <claim> · source: <file:line | URL | command and its output>
+
+  ## Unknowns
+  - <what couldn't be established, and how to find out>
+
+  ## Options
+  - <option> · for: <…> · against: <…>
+
+  ## Recommendation
+  <adopt | park | discard>, because <reason>.
+  ```
+
+- **Verified means:** every claim has a source a fresh reviewer re-opened and found to say what's claimed, and every question is answered or listed under **Unknowns**.
+- **The decision** is made at `go-no-go`, and it's the outcome, recorded as `outcome: adopt | park | discard` in `state.md` (after `pr:`): **adopt** → a `brief` to build it, with `findings.md` as input; **park** → a parking-lot note pointing at `findings.md`; **discard** → `reason:` in `state.md`, so the dead end is on record. "Dig deeper" iterates. On launch the record (`brief.md`, `state.md`, `findings.md`) is committed like any mission record (section 9); there's no version or changelog.
