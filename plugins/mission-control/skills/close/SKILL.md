@@ -36,6 +36,8 @@ Close a finished task or mission: check it really shipped, then tidy up. **Close
 
 A branch with `ahead` 0 and nothing dirty (nothing of its own) has no warnings: it's clear to close.
 
+**Deploy not checked** is a note, not a warning: it never stops the close. Show it when the PR is merged, the project deploys on merge (a `## Deploy` section in `.mission-control/config.md`, or post-merge checks in the brief or the PR's `- [ ]` checklist), and the record (`deploy:` in the mission's `state.md`, or in the task note) is missing or isn't a verified verdict: `deploy not checked → /mission-control:verify deploy #N` (or the recorded verdict, e.g. `deploy: issues found`).
+
 ## 3. Close
 
 **No warnings**: remove it right away, no question.
@@ -55,6 +57,7 @@ A branch with `ahead` 0 and nothing dirty (nothing of its own) has no warnings: 
 ```markdown
 Closed **feat/login-copy** · #44 merged
 - removed: ../corteza-feat-login-copy, branch feat/login-copy, task note
+- note: deploy not checked → /mission-control:verify deploy #44
 ```
 
 or

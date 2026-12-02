@@ -1,7 +1,7 @@
 ---
 name: verify
-description: Use whenever a plan, brief, assignment or message says how work must be checked ("make sure…", "confirm that…", "check it works in the browser", "test that…", "prove it", "don't ship until…"), or when asked to verify work. Runs layered verification (a fresh reviewer, then the final checks) and reports evidence with real output. Not for crew members working on a mission-control assignment: they only self-check.
-argument-hint: "[what to verify / how]"
+description: Use whenever a plan, brief, assignment or message says how work must be checked ("make sure…", "confirm that…", "check it works in the browser", "test that…", "prove it", "don't ship until…"), or when asked to verify work. Runs layered verification (a fresh reviewer, then the final checks) and reports evidence with real output. `verify deploy` checks a merged PR's deploy instead: did it ship, does the change work there, any new errors (read-only, from a per-project recipe). Not for crew members working on a mission-control assignment: they only self-check.
+argument-hint: "[what to verify / how] | deploy [#PR]"
 when_to_use: Invoke it as soon as the request says how the result must be checked, even when that is only part of a larger request ("do X and make sure Y"): do the work, then run this skill before reporting.
 ---
 
@@ -19,6 +19,7 @@ Decide this first, in a moment, before doing anything else.
 - **Not about checking work.** The message only asks to look at, explain, explore or discuss something, even if it uses words like "check" or "test" loosely. Step aside: answer the request as you normally would, with no Evidence section, no test runs and no reviewer. Say nothing about this skill.
 - **Work plus how to check it** ("do X and make sure Y", "fix X, then prove it"): do the work first, as you normally would. Then verify it below, with the user's own words about checking as the definition of verified.
 - **Only verification** (`/mission-control:verify …`, "confirm that…", "is this actually working?"): verify what exists now.
+- **A deploy** (`/mission-control:verify deploy …`, "did the deploy go well?", "check prod after the merge"): follow `${CLAUDE_SKILL_DIR}/deploy.md` instead of the sections below.
 
 ## 1. Define "verified"
 
@@ -27,7 +28,7 @@ Take the definition from, in order:
 2. The brief's **Verified means** (in a mission: `<mf>/brief.md`, step 2).
 3. The project's own checks (CLAUDE.md, `package.json` scripts, Makefile), marked `(my guess)`.
 
-**Gate checks vs. manual checks.** The brief's **Verified means** has two parts. **Gate checks** (runnable here: tests, lint, typecheck, build, scripted browser checks) are what you run, and the verdict is computed from them only. **Post-merge / manual checks** (need a real client, prod, a device, a human) are not run: list each under **Not checked** as `manual (post-merge): <check>`; they never lower the verdict. They go into the PR body as an unchecked checklist (go-no-go does that). An older brief without the split: classify each check yourself, `(my guess)`.
+**Gate checks vs. manual checks.** The brief's **Verified means** has two parts. **Gate checks** (runnable here: tests, lint, typecheck, build, scripted browser checks) are what you run, and the verdict is computed from them only. **Post-merge / manual checks** (need a real client, prod, a device, a human) are not run: list each under **Not checked** as `manual (post-merge): <check>`; they never lower the verdict. They go into the PR body as an unchecked checklist (go-no-go does that), and `/mission-control:verify deploy` runs what it can of them after the merge. An older brief without the split: classify each check yourself, `(my guess)`.
 
 Quote the definition at the top of the evidence. If the words leave a property implicit (e.g. what "works" or "right" means for this change), say how you read it, marked `(my guess)`.
 

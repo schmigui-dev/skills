@@ -43,6 +43,7 @@ Also: /mission-control:<alt> if <when>; /mission-control:<alt2> if <when>
 | see what the agent decided for them (defaults, assumptions, scope cuts) | `decisions` | |
 | know what the checks really proved, and what they didn't | `evidence` | |
 | check the work does what it should | `verify` (say how, in words) | |
+| check a deploy went well after the merge (it shipped, the change works there, no new errors) | `verify deploy [#PR]` | plain `verify` checks the code before the merge |
 | be sure they understand the change before shipping | `quiz` | |
 | decide whether a landed mission ships, and ship it | `go-no-go` | |
 | finish a shipped task or mission and clean up | `close` | `abort` throws work away |
@@ -62,7 +63,7 @@ Where they are can override the question: a current mission with open calls → 
 ```markdown
 **Before** explore (fuzzy idea) · brief (clear task) · blindspots (what's missing) · start (small task, express)
 **During** execute (crew) · park / parked (questions for later)
-**After**  verify (does it work) · evidence (what's proven) · decisions (what was decided for you) · quiz (do you understand it)
+**After**  verify (does it work) · verify deploy (did the deploy go well) · evidence (what's proven) · decisions (what was decided for you) · quiz (do you understand it)
 **Ship**   go-no-go (go or no-go) · close (done, clean up) · abort (drop it)
 **Always** board (status) · resume (where was I) · captain (manager session) · help
 

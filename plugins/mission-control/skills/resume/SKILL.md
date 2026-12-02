@@ -43,7 +43,7 @@ Read only what exists; skip the rest silently.
 **A mission** (`<mf>` its record folder, `<mc>` = `<root>/.mission-control`):
 - `brief.md`: goal, **Deliverable**, **Done means**, **Verified means**.
 - `findings.md`, for a findings mission: its answer and unknowns so far.
-- `state.md`: status, verdict, `pr:`, open `## Needs your call` items, the `## Crew` table.
+- `state.md`: status, verdict, `pr:`, `deploy:`, open `## Needs your call` items, the `## Crew` table.
 - Crew reports: the newest few `<mc>/missions/<id>/reports/*.md`, their summary and blockers.
 - Commits: `git -C "<root>" log --oneline <base>..<mission-branch>` (`base:` from `state.md`), or the crew branches' (`mc/<id>--*`).
 - Worktrees: the mission's rows from `fleet.sh worktrees` (dirty, unpushed).
