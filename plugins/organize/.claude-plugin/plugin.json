@@ -1,0 +1,13 @@
+{
+  "name": "organize",
+  "version": "0.1.0",
+  "description": "Organize a folder or rename a file. Reads everything inside, proposes a structure and lowercase kebab-case or snake_case names, fixes every link and path that pointed to what moved, and never deletes.",
+  "author": {
+    "name": "Guillermo Schmithalter",
+    "url": "https://github.com/schmigui-dev"
+  },
+  "homepage": "https://github.com/schmigui-dev/skills/tree/main/plugins/organize",
+  "repository": "https://github.com/schmigui-dev/skills",
+  "license": "MIT",
+  "keywords": ["files", "folders", "rename", "naming", "kebab-case", "organize"]
+}

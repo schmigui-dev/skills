@@ -20,6 +20,11 @@
       "name": "same-page",
       "source": "./plugins/same-page",
       "description": "Get code and business on the same page. Build a domain glossary from any business doc or code, check code for drift, translate requests into domain terms, verify business rules are tested, and rename terms safely."
+    },
+    {
+      "name": "organize",
+      "source": "./plugins/organize",
+      "description": "Organize a folder or rename a file. Reads everything inside, proposes a structure and lowercase kebab-case or snake_case names, fixes every link and path that pointed to what moved, and never deletes."
     }
   ]
 }
