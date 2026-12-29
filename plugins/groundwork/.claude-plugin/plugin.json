@@ -1,0 +1,13 @@
+{
+  "name": "groundwork",
+  "version": "0.1.0",
+  "description": "Two guided conversations: kickoff sets up a new project (vision, stack, rules, a bare app that starts, GitHub) with no features, and task takes one goal from scope to verified work in its own worktree, keeping product decisions up to date.",
+  "author": {
+    "name": "Guillermo Schmithalter",
+    "url": "https://github.com/schmigui-dev"
+  },
+  "homepage": "https://github.com/schmigui-dev/skills/tree/main/plugins/groundwork",
+  "repository": "https://github.com/schmigui-dev/skills",
+  "license": "MIT",
+  "keywords": ["scaffold", "project-setup", "task", "scope", "definition-of-done", "decisions", "worktree"]
+}
