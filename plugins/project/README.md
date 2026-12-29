@@ -1,4 +1,4 @@
-# groundwork
+# project
 
 Start projects and tasks the same way every time: a short guided conversation, then work that is proven to run.
 
@@ -8,15 +8,15 @@ The agent asks one thing at a time and always suggests an answer. You accept, ed
 
 ```text
 /plugin marketplace add schmigui-dev/skills
-/plugin install groundwork@schmigui
+/plugin install project@schmigui
 ```
 
 ## Usage
 
 | Command | Does |
 |---|---|
-| `/groundwork:kickoff <project>` | Once per project. Agrees the vision, tech stack, technical rules and GitHub repo, then creates the docs and a bare app that starts. No features. |
-| `/groundwork:task <goal>` | Once per task. Opens a new worktree, agrees the scope and definition of done, closes gaps, checks product decisions, then builds and verifies. |
+| `/project:kickoff <project>` | Once per project. Agrees the vision, tech stack, technical rules and GitHub repo, then creates the docs and a bare app that starts. No features. |
+| `/project:task <goal>` | Once per task. Opens a new worktree, agrees the scope and definition of done, closes gaps, checks product decisions, then builds and verifies. |
 
 ## What kickoff creates
 

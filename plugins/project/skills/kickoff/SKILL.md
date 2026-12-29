@@ -107,4 +107,4 @@ If the existing repo already has content, stop and ask. Never force-push.
 
 ## 10. Report
 
-Briefly: what was created, the command that starts the app, what you ran to prove it works, and the repo link. Report anything that failed or was skipped. List the features and product rules noted along the way as topics for `/groundwork:task`. Then stop: build no feature.
+Briefly: what was created, the command that starts the app, what you ran to prove it works, and the repo link. Report anything that failed or was skipped. List the features and product rules noted along the way as topics for `/project:task`. Then stop: build no feature.
