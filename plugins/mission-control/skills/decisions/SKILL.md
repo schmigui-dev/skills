@@ -6,7 +6,7 @@ argument-hint: "[scope — defaults to this session's work]"
 
 List the decisions behind: $ARGUMENTS (if empty, all work done in this session, and the current mission if there is one)
 
-Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: batch questions (all open ones in one message, numbered, most important first); risky choices (security, data, money, deploy, public APIs, anything hard to reverse) are never guessed and always need the user's call.
+Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: batch questions (all open ones in one message, numbered, most important first); risky choices (security, data, money, deploy, public APIs, anything hard to reverse) are never guessed silently and need the user's call, unless they already handed them over with "you decide" (conventions section 11).
 
 Over a long session you make many small choices for the user. A summary that says "everything went well" hides them. Your job is to expose every choice the user didn't explicitly make, especially the places where you or the crew filled a gap by guessing.
 
@@ -35,11 +35,13 @@ Go through the conversation, the diff (`git diff`, plus `git diff --staged` and 
 - **Assumptions:** facts about the system, environment, or users that you took as true without checking.
 - **Crew questions:** every parked crew question of the current mission. A risky one needs the user's call; a low-risk one is listed under FYI as `accepted (low risk)` with the crew's assumption.
 
-Leave out choices the user stated explicitly, and anything already in the brief.
+- **Handed over:** the `Agent` lines in the brief, choices the user gave you with "you decide". They're settled: list them under FYI as `you delegated this`, with the choice and why, never as needing a call. If the work departed from one, say so.
+
+Leave out choices the user stated explicitly, and anything else already in the brief.
 
 ## 2. Report
 
-Put **needs your call** first, then **FYI**. A decision needs the user's call only if it is risky: touches security, data, money, deploy, public APIs, or is hard to reverse (an invented value in one of those areas included). Everything else, low-risk crew questions included, goes under **FYI** with its assumption: it's accepted unless the user objects. Open `- [ ]` items already in `state.md` are listed there too, as they stand.
+Put **needs your call** first, then **FYI**. A decision needs the user's call only if it falls under the brief's **Ask me** and wasn't asked, or is risky: touches security, data, money, deploy, public APIs, or is hard to reverse (an invented value in one of those areas included). One the user already handed over (an `Agent` line) never does. Everything else, low-risk crew questions included, goes under **FYI** with its assumption: it's accepted unless the user objects. Open `- [ ]` items already in `state.md` are listed there too, as they stand.
 
 ```markdown
 ## Decisions: <short title>
@@ -65,7 +67,7 @@ Report every decision you found, without trimming the list to look tidy. If a ca
 ## 3. Close the loop
 
 Ask: `Confirm or change the "needs your call" items: what's wrong?` The user may answer several at once, in any order, and skip the rest. Apply any changes the user asks for. As each item is answered:
-- in `state.md`, mark it `- [x] <item> · <source> → <the user's answer>`;
+- in `state.md`, mark it `- [x] <item> · <source> → <the user's answer>`; for "you decide", choose, mark it `→ you decide: <choice>`, and add the `Agent` line to `brief.md`;
 - a crew question: also remove it from the parking lot, `bash "${CLAUDE_SKILL_DIR}/../../scripts/park.sh" remove <N>`. If the answer differs from the crew's assumption, the work needs changing: say which files, and offer to change them (or, in a mission, to send it back through `/mission-control:execute`).
 
 For confirmed decisions that reflect a lasting preference, offer to record them (in CLAUDE.md, a test, or the brief) so they aren't guessed again.

@@ -34,13 +34,13 @@ Commands are namespaced as `/mission-control:<command>`. Not sure where to start
 | Phase | Command | Does |
 | --- | --- | --- |
 | Pre-flight | `/explore [idea]` | For big or fuzzy ideas. When it hits a fact nobody knows, offers to research it (a findings mission) instead of guessing. Turns a fuzzy idea into a direction: what to build, why, and what not to build. Gets you describing first, challenges you with at least one strong alternative (including "don't build it"), and never writes code. Ends by offering `brief`. |
-| Pre-flight | `/brief "task" \| <ticket>` *(also "make a brief")* | **The fast lane.** One playback: the draft brief (scope, done, **Verified means** split into gate checks and post-merge/manual checks, optional **Autonomy** and **Tracker**), the risky blind spots, and every open question in one numbered batch. Answer some, skip the rest. "What I care about" and "My hypothesis" are optional. Takes an `explore` direction (without re-asking it) or a ticket link. |
+| Pre-flight | `/brief "task" \| <ticket>` *(also "make a brief")* | **The fast lane.** One playback: goal, constraints, out of scope, acceptance conditions (each with how it's proved) and decisions (what the agent may choose, what it must ask you), plus every gap to close before work starts, each with a suggested answer. Answer a gap, or say "you decide" and the agent designs it. See [The brief](#the-brief). Takes an `explore` direction (without re-asking it) or a ticket link. |
 | Pre-flight | `/blindspots [task]` | The deep sweep, for big or risky missions. Sweeps security, data, deploy, failure modes, cost, users, integrations, and more for gaps specific to your project. Returns them as questions for you, plus the strongest counterargument. |
 | Flight | `/execute [task]` *(also natural language)* | The Captain splits the work into crew assignments (who owns which files, what each brings back, how each checks its own work) and shows you the flight plan before touching any code. Runs edits in parallel only when they own different files, and the crew as subagents or as separate sessions in git worktrees. |
-| Landing | `/verify [what / how]` *(also natural language)* | Layered verification: each crew member's self-check, then a fresh reviewer who wrote none of the work, then the Captain's final checks: the brief's **gate checks**. The verdict comes from those only; post-merge/manual checks (a real client, prod, a human) are listed under "Not checked" and go into the PR as a checklist. Reports evidence with real output. |
+| Landing | `/verify [what / how]` *(also natural language)* | Layered verification: each crew member's self-check, then a fresh reviewer who wrote none of the work, then the Captain's final checks: the brief's **gate checks** (the acceptance conditions with a check that runs here). The verdict comes from those only; post-merge/manual checks (a real client, prod, a human) are listed under "Not checked" and go into the PR as a checklist. Reports evidence with real output. |
 | Landing | `/verify deploy [#PR]` *(also "did the deploy go well?")* | After the merge: did the deploy ship, does the change work there (the brief's post-merge checks, run read-only against the deployed environment), and are there new errors in the logs since. Uses a short per-project recipe in `config.md` (how to see the deploy, the URL, which logs and error tools), drafted from the repo the first time and confirmed by you. Never writes to the deployed environment. A snapshot right after the deploy, not monitoring. `close` notes when it wasn't run. |
 | Landing | `/evidence` | Shows the exact checks run and their real output first, then what each check proved and **didn't** prove, a verdict, and only then a one-line summary. |
-| Go/no-go | `/decisions` | Lists every choice you never made: invented values, defaults, interpretations, scope cuts, assumptions, plus the questions the crew parked. Anything that needs your call comes first. |
+| Go/no-go | `/decisions` | Lists every choice you never made: invented values, defaults, interpretations, scope cuts, assumptions, plus the questions the crew parked. Anything that needs your call comes first; what you handed over with "you decide" is listed as settled. |
 | Go/no-go | `/quiz [scope] [n=5] [hard]` | Writes a short report on the change, then quizzes you one question at a time and grades strictly. Ship only on a perfect score. |
 | Go/no-go | `/go-no-go [launch]` *(also "go-no-go", "launch it")* | The launch briefing: verdict, what needs your call, what changed, how it's split into commits, the version bump and changelog entry, a recommendation, and what the Captain will do on "launch" at the current autonomy level. |
 | Any | `/park "note"` | Parks an idea or question without derailing the work. Replies `parked #N` and carries on. |
@@ -57,7 +57,7 @@ Command names in the table are short for `/mission-control:<command>`.
 
 `execute` and `verify` also run from plain language. "Send one agent to research the payment flow and another to look at the tests" starts `execute`. "Add the endpoint and make sure the tests pass and it returns 404 for unknown ids" does the work, then runs `verify` with your words as the definition of verified. A sentence that only uses "check" loosely ("check out this file and explain it") doesn't trigger it. Every other command can also be started by Claude when your request fits it ("what's parked?", "park this", "show the board"), or by a manager session for its sub-sessions. `brief` and `go-no-go` start only on an explicit ask ("make a brief", "go-no-go", "launch it"), never on Claude's own initiative, and `go-no-go` keeps its gates.
 
-**Questions come in one batch**, numbered, most important first: answer some, skip the rest (skipped low-risk ones get a marked guess). **Output is terse**: after the first playback, later turns show only what changed, and your CLAUDE.md concision preferences win.
+**Questions come in one batch**, numbered, most important first: answer some, skip the rest (skipped low-risk ones get a marked guess), or say "you decide". **Output is terse**: after the first playback, later turns show only what changed, and your CLAUDE.md concision preferences win.
 
 Every command that proposes something (a direction, a brief, a flight plan, a verify plan, a briefing) ends with **"Tell me what's wrong."**, never "looks good?". A critique question makes you judge. An approval question invites a rubber stamp.
 
@@ -65,7 +65,7 @@ Every command that proposes something (a direction, a brief, a flight plan, a ve
 
 ```text
 docs/missions/<id>/
-  brief.md          what and why: goal, scope, what done and verified mean
+  brief.md          what and why: goal, scope, acceptance conditions, who decided what
   state.md          what happened: status, verdict, PR, decisions (needs your call), crew table
 ```
 
@@ -83,6 +83,42 @@ docs/missions/<id>/
 ```
 
 It's all local working state: the first time it creates the folder, `scripts/mc-init.sh` adds `.mission-control/` to the repo's `.gitignore` (once, and says so; that one-line change is yours to commit). Remove the line if you want `config.md` committed. Missions from older versions, with `brief.md` and `state.md` only in `.mission-control/missions/<id>/`, are still found there, and `go-no-go` copies them into `docs/missions/` at launch. Mission state is always saved, so `go-no-go` works across sessions.
+
+## The brief
+
+```markdown
+## Brief: Expenses CSV export
+
+**Goal:** the accountant downloads the expenses for a date range as a CSV file
+**Constraints:** `;` as separator, comma decimals (89,90). No new dependencies
+**Out of scope:** any UI, other formats like xlsx
+
+**Acceptance conditions**
+1. GET /expenses.csv?from=2026-10-01&to=2026-10-31 downloads expenses-2026-10.csv → new test: the export route
+2. Amounts use comma decimals → new test: 89.90 is written as 89,90
+3. The file opens in the accountant's import tool → manual
+4. Nothing else breaks → `npm test`
+
+**Decisions**
+- Up to you: how it's built
+- Ask me: anything that changes what the accountant gets
+
+**Gaps to close**
+1. [blocks] No expenses in the range: empty file or error? → I'd return the headers only
+2. [blocks] Who can export? → I'd say admins only
+3. Limit the date range? → I'd set no limit
+
+Ready to execute: no, 2 blocking gaps
+Answer, or say "you decide" for any of them.
+```
+
+- **Acceptance conditions** say how each one is proved. `/verify` runs the ones with a check; the `manual` ones go into the PR as a checklist.
+- **Gaps** are what the code, docs and ticket don't answer. `[blocks]` means a wrong guess would be risky, or costly to redo, so `/execute` waits for it.
+- **Not sure? Say "you decide"**, for one gap or for the rest. The agent picks, the safest and easiest to undo if it's risky, and records the choice and why under **Decisions**, so you can veto it before work starts. `/go-no-go` lists it again as settled. It covers design choices, not permission to delete data, spend money or deploy.
+- **Ask me** choices made without asking block the launch until you answer.
+- **Deliverable**, **Autonomy** and **Tracker** lines appear only when they apply.
+
+Briefs in the older format (**Done means**, **Verified means**) still work.
 
 ## Autonomy
 
@@ -102,7 +138,7 @@ Set it per repo in `.mission-control/config.md` (`autonomy: push`), e.g. with:
 bash plugins/mission-control/scripts/mc-init.sh --autonomy push
 ```
 
-or per mission in the brief's **Autonomy** field. The brief wins, then `config.md`, then the default `commit`. For a PR + squash flow, use `push`.
+or per mission with an **Autonomy** line in the brief. The brief wins, then `config.md`, then the default `commit`. For a PR + squash flow, use `push`.
 
 ```markdown
 # mission-control config
@@ -117,7 +153,7 @@ crew-command: claude -p --add-dir /path/to/your/repo --allowedTools "Bash(npm te
 **Gates, by risk.** At every level from `commit` up, local commits included, the Captain acts only when:
 
 - the verify verdict is **verified** (from the gate checks), or you said **"launch anyway"** (recorded in `state.md`),
-- there are **no risky open items** (security, data, money, deploy, public APIs, anything hard to reverse), and
+- there are **no risky open items** (security, data, money, deploy, public APIs, anything hard to reverse, or a choice the brief says to ask you about), and
 - there are **no risky parked crew questions**. Low-risk ones are accepted as assumed, listed under "Accepted (low risk)" in the briefing, and marked resolved.
 
 If any gate fails, the Captain makes no commits and no merge, whatever the level. It stops and tells you what's blocking. At `recommend` nothing is executed anyway.
@@ -159,9 +195,9 @@ Not yet: a live board (an Artifact that updates itself), and one board across pr
 
 ## Trackers
 
-Tracker use is set **per mission**, in the brief's **Tracker** field, in your own words: "read the epic from <link>", "write a ticket for each assignment", "update statuses and link the PR when done". Leave it blank and the mission touches no tracker.
+Tracker use is set **per mission**, in the brief's **Tracker** line, in your own words: "read the epic from <link>", "write a ticket for each assignment", "update statuses and link the PR when done". Without that line, the mission touches no tracker.
 
-- `brief` can start from a ticket link and draft **Done means** and **Verified means** from its acceptance criteria.
+- `brief` can start from a ticket link and draft the **Acceptance conditions** from its acceptance criteria.
 - `execute` lists the tickets it would create in the flight plan, and creates them only after you answer.
 - `go-no-go` shows the exact status updates and links in the briefing, and posts them on "launch".
 
@@ -231,7 +267,7 @@ mission-control replaces `no-surrender`. Uninstall it and install this:
 Fast lane (most tasks):
 
 ```text
-/mission-control:brief "saved carts"            # brief + risky blind spots + all questions, one reply
+/mission-control:brief "saved carts"            # brief + gaps to close; answer or "you decide"
 /mission-control:execute                        # flight plan → "Tell me what's wrong." → go
 ... crew works, parks what it can't decide ...
 /mission-control:verify                         # self-checks, fresh reviewer, gate checks
