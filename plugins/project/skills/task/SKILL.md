@@ -30,7 +30,7 @@ Every task starts in a new worktree, before you read or change anything:
 
 - Uncommitted changes in the original checkout stay there. If the task seems to need them, ask.
 - If the session was just opened in a fresh worktree of its own (clean, no commits beyond the default branch), use that one.
-- With no remote, branch from the local default branch. If this isn't a git repo, or has no commits, say so and suggest `/groundwork:kickoff`.
+- With no remote, branch from the local default branch. If this isn't a git repo, or has no commits, say so and suggest `/project:kickoff`.
 
 Say which branch you're on, in one line.
 
