@@ -3,7 +3,7 @@
 `/mission-control:verify deploy [#PR | mission | branch]`: did **this** deploy go well, right after it went out? Three questions:
 
 1. **Did it ship?** The deploy of the merged commit finished and succeeded.
-2. **Does what we changed work there?** The post-merge checks (from the brief's **Verified means**, or the PR's unchecked `- [ ]` checklist), now against the deployed environment.
+2. **Does what we changed work there?** The post-merge checks (the brief's **Acceptance conditions** marked `manual`, or the PR's unchecked `- [ ]` checklist), now against the deployed environment.
 3. **Did we break something else?** No new errors in the logs since the deploy.
 
 A snapshot just after the deploy, not monitoring: something that degrades hours later is for the project's alerts. Say so once in the report.
@@ -14,7 +14,7 @@ A snapshot just after the deploy, not monitoring: something that degrades hours 
 
 - **The PR**: from $ARGUMENTS (`#N`), else the current mission's `pr:`, else the PR of the branch this session is on (`gh pr view --json number`), else ask which (one question). It must be merged: `gh pr view <N> --json state,mergedAt,mergeCommit,body,url`. Not merged yet: say so and stop (`verify deploy` runs after the merge).
 - **The merged commit**: `mergeCommit.oid`. **The deploy time**: when the deploy run finished (step 3), else `mergedAt`.
-- **What to check**: the brief's **Post-merge / manual checks** (a mission: `<mf>/brief.md`), plus the PR body's unchecked `- [ ]` items, without duplicates. A `/mission-control:start` task has no brief: use the PR's checklist; with none, ask once `what should I check after the deploy?` ("nothing" is an answer: then only questions 1 and 3).
+- **What to check**: the brief's **Acceptance conditions** marked `manual` (a mission: `<mf>/brief.md`; an older brief lists them as **Post-merge / manual checks**), plus the PR body's unchecked `- [ ]` items, without duplicates. A `/mission-control:start` task has no brief: use the PR's checklist; with none, ask once `what should I check after the deploy?` ("nothing" is an answer: then only questions 1 and 3).
 
 ## 2. The project's deploy recipe
 

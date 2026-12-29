@@ -25,10 +25,10 @@ Decide this first, in a moment, before doing anything else.
 
 Take the definition from, in order:
 1. The user's words in this message or $ARGUMENTS (every check the words name is a check you run and show; "run the tests and show me the output for an empty list" is two checks, not one).
-2. The brief's **Verified means** (in a mission: `<mf>/brief.md`, step 2).
+2. The brief's **Acceptance conditions** (in a mission: `<mf>/brief.md`, step 2). An older brief has **Done means** and **Verified means** instead: use those (conventions section 11).
 3. The project's own checks (CLAUDE.md, `package.json` scripts, Makefile), marked `(my guess)`.
 
-**Gate checks vs. manual checks.** The brief's **Verified means** has two parts. **Gate checks** (runnable here: tests, lint, typecheck, build, scripted browser checks) are what you run, and the verdict is computed from them only. **Post-merge / manual checks** (need a real client, prod, a device, a human) are not run: list each under **Not checked** as `manual (post-merge): <check>`; they never lower the verdict. They go into the PR body as an unchecked checklist (go-no-go does that), and `/mission-control:verify deploy` runs what it can of them after the merge. An older brief without the split: classify each check yourself, `(my guess)`.
+**Gate checks vs. manual checks.** Each acceptance condition says how it's proved. The ones with a check that runs here (tests, lint, typecheck, build, scripted browser checks) are the **gate checks**: you run them, and the verdict is computed from them only. A `new test: …` that was never written is a gate check that didn't pass. The ones marked `manual` (need a real client, prod, a device, a human) are the **post-merge / manual checks** and are not run: list each under **Not checked** as `manual (post-merge): <check>`; they never lower the verdict. They go into the PR body as an unchecked checklist (go-no-go does that), and `/mission-control:verify deploy` runs what it can of them after the merge. An older brief without the split: classify each check yourself, `(my guess)`.
 
 Quote the definition at the top of the evidence. If the words leave a property implicit (e.g. what "works" or "right" means for this change), say how you read it, marked `(my guess)`.
 
@@ -74,7 +74,7 @@ Start one fresh reviewer: a subagent that wrote none of the work, through whatev
 Give it only:
 - **the brief**: the confirmed brief, or outside a mission, the user's request verbatim plus the definition of verified from step 1;
 - **the diff** from step 2 (paste it, or name the exact command and directory to get it);
-- this task: "Find bugs, missed requirements, and contradictions with the brief (including anything it rules out of scope). For each finding give file:line, what's wrong, and how you know. Re-open every line you cite. Say 'no findings' if there are none. Don't edit anything."
+- this task: "Find bugs, missed requirements, and contradictions with the brief (acceptance conditions not met, decisions not followed, anything it rules out of scope). For each finding give file:line, what's wrong, and how you know. Re-open every line you cite. Say 'no findings' if there are none. Don't edit anything."
 
 **A findings mission** (`deliverable: findings`, conventions section 10): instead of the diff, give it `<mf>/findings.md` and this task: "For every claim, re-open its source and say whether it says what's claimed (file:line, URL, or re-run the command if it's read-only). Flag claims with no source, questions from the brief left unanswered and not listed as unknown, and conclusions the findings don't support. Don't edit anything." Its result is the gate check: verified when every claim holds and every question is answered or listed as unknown. Claims it couldn't re-open (a page that needs a login, a paid source) are **not checked**, with why.
 
@@ -84,13 +84,13 @@ Don't give it the builders' reasoning: no crew reports, no plan rationale, no su
 
 Every finding is either **fixed** or **reported**, never dropped:
 - A clear bug inside the work's scope and not in a risky area: fix it, and the final checks below run after the fix. In a worktree or mixed-mode mission, make the fix in the mission worktree (absolute paths under `<wt>`), never in the user's checkout, and commit it on `mc/<mission-id>` (`git -C "<wt>" add <files>`, then `git -C "<wt>" commit`) before layer 3.
-- Anything else (risky, ambiguous, out of scope, you disagree): report it under **Decisions**, with the reviewer's words and your view. A risky one goes under **Needs your call**.
+- Anything else (risky, ambiguous, out of scope, you disagree): report it under **Decisions**, with the reviewer's words and your view. A risky one, or a choice the brief lists under **Ask me** that was made without asking, goes under **Needs your call**. A finding that only disagrees with a choice the user made or handed over (a `You` or `Agent` line) isn't an open item: list it under **Decisions** as settled, with the reviewer's objection, and in a mission add the objection to that line in `brief.md` (`Reviewer: <objection, one line>`), so go-no-go shows it. A bug in how that choice was built is still a finding.
 
 If the host has no subagent mechanism, say "reviewer skipped: no subagent available here". Don't present your own re-read as an independent review.
 
 ## 6. Layer 3: the final checks
 
-Run the definition of verified from step 1 on the combined result, after the last change (including reviewer fixes): in a worktree or mixed-mode mission, in the mission worktree. Setup or installs the checks need there (e.g. `npm install`) are fine: the mission worktree is internal working state. Every check the definition names gets a line in the evidence: run with verbatim output, or **not run** with the reason. Be suspicious of tests written alongside the change: they can share its wrong assumption. Say so where it applies.
+Run the definition of verified from step 1 on the combined result, after the last change (including reviewer fixes): in a worktree or mixed-mode mission, in the mission worktree. Setup or installs the checks need there (e.g. `npm install`) are fine: the mission worktree is internal working state. Every check the definition names gets a line in the evidence, naming the acceptance condition it proves: run with verbatim output, or **not run** with the reason. Be suspicious of tests written alongside the change: they can share its wrong assumption. Say so where it applies.
 
 ## 7. Report
 
@@ -116,7 +116,7 @@ Use the `evidence` format, then a Decisions section. Both headings are required 
 
 ### Not checked
 - <path, case, environment or crew claim with no evidence, and why>
-- manual (post-merge): <each post-merge / manual check from the brief>
+- manual (post-merge): <each acceptance condition the brief marks manual>
 
 ### Verdict
 <verified | partially verified | unverified> against the definition above, in one line.
@@ -128,13 +128,13 @@ Use the `evidence` format, then a Decisions section. Both headings are required 
 <or: none>
 
 ### Needs your call
-- <risky open items, one per line>
+- <risky open items and unasked **Ask me** choices, one per line>
 <or: none>
 ~~~
 
 The report is one message, written after every layer has finished. If something new arrives after you've reported (a late reviewer result, a fix), send the whole report again, updated, not just the change.
 
-The verdict is **verified** when every gate check ran and passed and no reviewer finding is left open as risky; manual (post-merge) checks don't count against it. Never upgrade the verdict because the work looks right. If it isn't **verified**, name the single most valuable next check.
+The verdict is **verified** when every gate check ran and passed and no reviewer finding is left open as risky (an unasked **Ask me** choice counts as risky); manual (post-merge) checks don't count against it. Never upgrade the verdict because the work looks right. If it isn't **verified**, name the single most valuable next check.
 
 **Record the verdict** only when verifying a mission (step 2): set `verdict:` in its `state.md` in place (`verified`, `partially verified` or `unverified`), keeping every other line. Read the items already under `## Needs your call` first, then add each of your **Needs your call** items there as `- [ ] <item> · plan`, unless an item (open or resolved) already says the same thing. Write the file with Bash (e.g. a heredoc of the whole updated file), keeping the `## Crew` table and the `pr:` field unchanged.
 

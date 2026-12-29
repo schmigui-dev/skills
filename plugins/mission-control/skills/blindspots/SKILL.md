@@ -55,6 +55,6 @@ Rank by how costly it would be to get wrong. Report at most 7, plus a count of w
 
 ## 4. Close the loop
 
-End the report with: `Tell me what's wrong or missing in this list, and which of these you want to decide now.` The user answers any of them in one reply and may skip the rest; a skipped item that is risky stays open in the brief's **Open questions**, a skipped low-risk one is decided `(my guess)`. Add each answer to the brief, under **Constraints**, **Out of scope** or **Verified means**. If the user waves one off ("don't care"), record that explicitly in the brief so nobody revisits it silently later.
+End the report with: `Tell me what's wrong or missing in this list, and which of these you want to decide now.` The user answers any of them in one reply, says "you decide" for any they're unsure about, and may skip the rest; a skipped item that is risky stays open in the brief's **Gaps to close**, marked `[blocks]`, a skipped low-risk one is decided `(my guess)`. Add each answer to the brief, under **Constraints**, **Out of scope**, **Acceptance conditions** or **Decisions** (a `You` line; an `Agent` line for one they handed over). If the user waves one off ("don't care"), record that explicitly in the brief so nobody revisits it silently later.
 
-Never answer the questions yourself, and never hand back a list of assumptions instead of questions.
+Never answer the questions yourself unless the user says "you decide" (conventions section 11), and never hand back a list of assumptions instead of questions.

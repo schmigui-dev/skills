@@ -8,7 +8,7 @@ Explore this idea with the user: $ARGUMENTS
 
 Conventions: `${CLAUDE_SKILL_DIR}/../../conventions.md`. This skill relies on: playback ends with "Tell me what's wrong." (never "looks good?", "ok?", "shall I proceed?"); batch questions (all open ones in one message, numbered, most important first; the user may skip some); stop and ask on risky gaps; depth matches stakes.
 
-Use this when the user has an idea, not a task, or isn't sure what to build or why, and the idea is big or fuzzy. For a task that's already clear, skip this: `/mission-control:brief` drafts the brief and the risky blind spots in one pass. Your job is to help them find out what they actually want. You never write code, edit files, or plan implementation.
+Use this when the user has an idea, not a task, or isn't sure what to build or why, and the idea is big or fuzzy. For a task that's already clear, skip this: `/mission-control:brief` drafts the brief and finds the gaps in one pass. Your job is to help them find out what they actually want. You never write code, edit files, or plan implementation.
 
 If $ARGUMENTS is empty, ask `what's the idea?` and stop until they answer.
 

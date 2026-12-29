@@ -22,11 +22,11 @@ Why: a critique question makes the human judge, while an approval question invit
 
 ## 2. Batch questions
 
-Ask every open question together, in one message, numbered, most important first. The user can answer some and skip the rest: a skipped question that isn't risky is decided by you, marked `(my guess)`, and recorded for `decisions`. Never drip questions one per turn, and never re-ask what the user (or an earlier playback, e.g. an explore direction) already answered. Exception: `quiz`, which is a test, asks one at a time.
+Ask every open question together, in one message, numbered, most important first. The user can answer some and skip the rest: a skipped question that isn't risky is decided by you, marked `(my guess)`, and recorded for `decisions`. The user can also hand any question over with "you decide" (section 11). Never drip questions one per turn, and never re-ask what the user (or an earlier playback, e.g. an explore direction) already answered. Exception: `quiz`, which is a test, asks one at a time.
 
 ## 3. Stop on risky gaps
 
-**Risky** means: security, data, money, deploy, public APIs, or anything hard to reverse. Never guess these: ask (in the batch). Smaller uncovered choices are either decided and recorded for `decisions`, or parked (crew). Only risky items ever block a launch (`execute`, `go-no-go`); low-risk ones are accepted and listed, not gated.
+**Risky** means: security, data, money, deploy, public APIs, or anything hard to reverse. Never guess these silently: ask (in the batch), and decide one yourself only when the user says "you decide" (section 11). Smaller uncovered choices are either decided and recorded for `decisions`, or parked (crew). Only risky items, and choices the brief lists under **Ask me**, ever block a launch (`execute`, `go-no-go`); low-risk ones are accepted and listed, not gated. A choice the user handed over is settled: it's listed, never gated.
 
 ## 4. Evidence over claims
 
@@ -50,7 +50,7 @@ Each mission's `state.md` (section 9) ends with a `## Crew` table, one row per c
 
 ## 9. Mission records
 
-A mission's record is two files in the project repo: `brief.md` (what and why: goal, scope, what done and verified mean) and `state.md` (what happened: status, decisions, crew, PR, verdict), in `<root>/<records-dir>/<id>/`, where `<root>` is the main checkout and `records-dir` is `records-dir:` in `.mission-control/config.md` (plain `key: value`, like `autonomy:`), default `docs/missions`. They're committed with the mission's PR, so teammates see the mission history. Everything else stays scratch in the gitignored `.mission-control/`: `config.md`, `parked.md`, and each mission's `missions/<id>/assignments/` and `reports/`.
+A mission's record is two files in the project repo: `brief.md` (what and why: goal, scope, acceptance conditions, who decided what) and `state.md` (what happened: status, decisions, crew, PR, verdict), in `<root>/<records-dir>/<id>/`, where `<root>` is the main checkout and `records-dir` is `records-dir:` in `.mission-control/config.md` (plain `key: value`, like `autonomy:`), default `docs/missions`. They're committed with the mission's PR, so teammates see the mission history. Everything else stays scratch in the gitignored `.mission-control/`: `config.md`, `parked.md`, and each mission's `missions/<id>/assignments/` and `reports/`.
 
 - **Finding missions:** `bash scripts/mc-init.sh --missions` prints every mission folder (absolute, one per line, sorted by id); `--records` prints `<root>/<records-dir>`. Both work from inside a worktree and create nothing. Never glob for `state.md` yourself. A mission from before this layout, whose `state.md` is only in `.mission-control/missions/<id>/`, is still listed from there (an id in records-dir wins). Read and update it where it is; `go-no-go` copies it into records-dir at launch.
 - **One live copy, in the main checkout, until launch.** The Captain writes and updates `brief.md` and `state.md` only in `<root>/<records-dir>/<id>/`, never in a mission or crew worktree, whatever the mode. Until launch they're untracked files there. They're the mission's own files: leave `<records-dir>/<id>/` out of `## Pre-existing changes` and out of the mission's diff. (List pre-existing changes with `git status --porcelain --untracked-files=all`, so a new `docs/` folder holding only the record isn't listed as a whole.)
@@ -71,7 +71,7 @@ A mission delivers **code** (a PR; the default) or **findings** (a document: res
   ```markdown
   # Findings: <title>
 
-  **Question(s):** <from the brief's Done means>
+  **Question(s):** <from the brief's Acceptance conditions>
   **Answer:** <a few lines, plain words>
 
   ## Findings
@@ -87,5 +87,24 @@ A mission delivers **code** (a PR; the default) or **findings** (a document: res
   <adopt | park | discard>, because <reason>.
   ```
 
-- **Verified means:** every claim has a source a fresh reviewer re-opened and found to say what's claimed, and every question is answered or listed under **Unknowns**.
+- **Verified** means every claim has a source a fresh reviewer re-opened and found to say what's claimed, and every question is answered or listed under **Unknowns**.
 - **The decision** is made at `go-no-go`, and it's the outcome, recorded as `outcome: adopt | park | discard` in `state.md` (after `pr:`): **adopt** → a `brief` to build it, with `findings.md` as input; **park** → a parking-lot note pointing at `findings.md`; **discard** → `reason:` in `state.md`, so the dead end is on record. "Dig deeper" iterates. On launch the record (`brief.md`, `state.md`, `findings.md`) is committed like any mission record (section 9); there's no version or changelog.
+
+## 11. The brief: format and gaps
+
+`brief` writes it, `execute` saves it as `brief.md`, and every later skill reads these fields:
+
+| Field | Holds | Read by |
+|---|---|---|
+| **Goal**, **Constraints**, **Out of scope** | what to build, within what, and what not | the plan, the reviewer |
+| **Acceptance conditions** | numbered results, each ending in `→ <how it's proved>` | `verify`, `evidence`, `go-no-go` |
+| **Decisions** | `Up to you` (the agent chooses freely), `Ask me` (the agent must ask first), `You` (answered by the user), `Agent` (chosen by the agent, with why) | `execute`, `decisions`, `go-no-go` |
+| **Gaps to close** | open questions with a suggested answer; `[blocks]` marks the blocking ones | `execute` |
+| **Deliverable**, **Autonomy**, **Tracker** | only when they apply; missing means `code`, the `config.md` or default level, no tracker | sections 7 and 10, `go-no-go` |
+
+- **Gate checks** are the acceptance conditions with a check that runs in the session. **Post-merge / manual checks** are the ones marked `manual`. The verdict comes from the gate checks only.
+- **A blocking gap** is one where a wrong guess would be risky (section 3) or would change what the user gets in a way that's costly to redo. Nothing executes until each is answered or handed over.
+- **"You decide"** hands a gap to the agent. It picks (for a risky gap, the safest option that's easiest to undo; for a fact, after looking it up), records an `Agent` line with why, and shows it before work starts, so the user can veto it. From then on it's settled: never re-asked, never a gate, always listed at `go-no-go`. **During or after the flight** it works the same for any open question, except that you show the choice in one line and carry on without waiting (nothing launches before go/no-go anyway): add the `Agent` line to the mission's `brief.md`, and close the `state.md` item as `- [x] <item> · <source> → you decide: <choice>`.
+- **It covers design, not permission to act.** Deleting real data, spending money, deploying to production or contacting other people still needs an explicit yes at that moment, and the autonomy level still applies.
+- **`Ask me`** choices are treated like risky ones: stop and ask; made without asking, they block the launch.
+- **Older briefs** have **Done means** and **Verified means** (gate checks, and post-merge / manual checks) instead of Acceptance conditions, and no Decisions. Read them as they are; don't rewrite them.

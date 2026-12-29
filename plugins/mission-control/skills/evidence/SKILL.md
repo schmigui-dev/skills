@@ -22,7 +22,7 @@ The user reads the evidence **before** any summary. A green check proves one pro
 ~~~markdown
 ## Evidence: <short title>
 
-**"Verified" was defined as:** <the brief's "Verified means" gate checks, or "not defined upfront — this is my after-the-fact choice">
+**"Verified" was defined as:** <the brief's acceptance conditions that have a check (an older brief: "Verified means" gate checks), or "not defined upfront — this is my after-the-fact choice">
 
 ### Checks
 1. `<exact command or action>`
@@ -36,7 +36,7 @@ The user reads the evidence **before** any summary. A green check proves one pro
 
 ### Not checked
 - <path, case, or environment with no evidence at all, and why>
-- manual (post-merge): <each of the brief's post-merge / manual checks; these don't lower the verdict>
+- manual (post-merge): <each acceptance condition the brief marks manual; these don't lower the verdict>
 
 ### Verdict
 <verified | partially verified | unverified> against the definition above, in one line.
