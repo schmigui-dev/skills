@@ -12,11 +12,6 @@
       "description": "Park ideas and questions mid-task, then come back later to discuss them, or edit, merge, renumber, and remove them; notes stay local, with optional cloud sync via corteza."
     },
     {
-      "name": "mission-control",
-      "source": "./plugins/mission-control",
-      "description": "Run agent work like a space mission. Brief and explore before, orchestrate a crew of agents, verify in layers, park questions instead of guessing, and make the go/no-go call before you ship."
-    },
-    {
       "name": "same-page",
       "source": "./plugins/same-page",
       "description": "Get code and business on the same page. Build a domain glossary from any business doc or code, check code for drift, translate requests into domain terms, verify business rules are tested, and rename terms safely."
